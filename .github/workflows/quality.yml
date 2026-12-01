@@ -47,7 +47,10 @@ jobs:
 
   verify:
     name: Mechanical gates
-    runs-on: ubuntu-latest
+    # Both jobs that install browser packages stay on 24.04. On 26.04, which
+    # ubuntu-latest became, every Ubuntu mirror kept dropping the font
+    # packages Playwright installs, failing four of the first 16 job runs.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,7 +76,7 @@ jobs:
     name: Browser suite (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
     needs: changes
     if: needs.changes.outputs.browser == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -93,8 +96,10 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install ${{ matrix.project }}
-        run: bunx playwright install --with-deps ${{ matrix.project }}
+      # The phone specs use the iPhone 13 preset, whose defaultBrowserType
+      # launches WebKit from every project, so every job needs WebKit too.
+      - name: Install ${{ matrix.project }} and WebKit
+        run: bunx playwright install --with-deps ${{ matrix.project }} webkit
 
       - name: Run browser suite
         run: bun run test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}

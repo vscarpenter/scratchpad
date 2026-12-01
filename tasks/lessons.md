@@ -258,3 +258,18 @@
   why CI splits WebKit into two shards. At the default local worker count
   (seven here), WebKit timed out in page setup on eight tests that all
   passed at two workers.
+- A Playwright device preset brings its browser with it. `devices['iPhone 13']`
+  sets `defaultBrowserType: 'webkit'`, so the phone specs launch WebKit from
+  the Chromium and Firefox projects too. A CI job that installs only its own
+  browser fails them with "Executable doesn't exist", which is how #48 turned
+  `main` red. Every browser job installs WebKit as well.
+- `ubuntu-latest` moved to Ubuntu 26.04, whose mirrors kept dropping the font
+  packages `playwright install --with-deps` fetches: the Azure mirror,
+  `archive.ubuntu.com`, and `security.ubuntu.com` all failed the same files.
+  Rerunning didn't help. The two jobs that install browser packages pin
+  `ubuntu-24.04`; move them only after a run proves the newer image installs
+  cleanly.
+- WebKit takes tens of seconds to lay out one multi-megabyte unbroken word,
+  so a size-limit fixture built from `'x'.repeat(...)` turns a 1-second test
+  into a CI timeout. The native backup round trip took 36 s locally and over
+  90 s on CI that way, and 1.5 s with spaces. Build large fixtures from words.
