@@ -28,9 +28,9 @@ starts the phase at its ceiling.
 - [ ] 2.8 Footer out of the app shell.
 - [ ] 2.12 One scrolling format toolbar row on phones.
 - [ ] 2.2 Focus stays with the writer (decision 3).
-- [ ] Spec for 2.1, 2.5, 2.6, 2.7, and the About mockup, drafted in
-      `tasks/spec.md`. Waiting on Vinny's design approval and his pick of
-      list-header layout A or B.
+- [x] Spec for 2.1, 2.5, 2.6, 2.7, and the About mockup, in
+      `tasks/spec.md`. Vinny approved it on 2026-12-01 and chose list-header
+      layout A.
 
 # Roadmap Phase 1: close the data-loss paths (2026-12-01)
 

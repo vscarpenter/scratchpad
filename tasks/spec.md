@@ -1,6 +1,7 @@
 # Spec: the writing loop's layout work (roadmap 2.1, 2.5, 2.6, 2.7, and the About mockup)
 
-Status: draft, waiting on Vinny's design approval. Branch `feat/writing-loop`.
+Status: approved by Vinny on 2026-12-01, with list-header layout A. Branch
+`feat/writing-loop`.
 Written 2026-12-01 from two read-only code surveys and a measured baseline.
 
 ## Goal
@@ -180,8 +181,8 @@ The nav already gives you Home, Notes, Archive, Trash, Pinned, every folder,
 and Settings, so the list header stops repeating them. Phones keep today's
 header untouched, because their nav is a dialog behind a menu button.
 
-I recommend **layout A**. Layout B is the minimal reading of decision 4. The
-approval question asks which one you want.
+Vinny chose **layout A**. Layout B, the minimal reading of decision 4, stays
+here for the record.
 
 ```
 A (recommended): one header row                 B (minimal): two rows, as today
@@ -353,8 +354,7 @@ This lands after 2.6, so it draws the header that ships.
 6. Collapsing the calendar at 1440px survives a reload. At 390px it starts
    collapsed whatever was stored.
 7. With the baseline fixture at 1440x900, layout A shows at least 4 full rows
-   with the calendar open and 6 collapsed, up from 3 and 5. Layout B shows at
-   least 3 and 6.
+   with the calendar open and 6 collapsed, up from 3 and 5.
 8. No preview in the fixture contains `[ ]`, `|`, or a fence.
 9. Pinned rows show their time on the title line.
 10. At 768px and wider: no view menu, gear, or Home tab in the list column.
@@ -399,7 +399,7 @@ New files where the subject is new, and existing files otherwise.
 - `tests/list-header.spec.js`
   - `wide screens drop the controls the nav provides`
   - `phones keep the full list header`
-  - `the scope label names the current folder` (A only)
+  - `the scope label names the current folder`
 - `tests/command-palette.spec.js`
   - `a leading > lists commands only`
   - `all commands carries the bar's text`
@@ -430,7 +430,6 @@ decides where the caret lands on Edit, which is half of 2.2's evidence.
 
 ## Assumptions
 
-- Layout A is the default unless Vinny picks B.
 - "Cap its width on tablets" means a visual cap. The rows come from the other
   changes, and the spec says so rather than claiming otherwise.
 - `folder:notes` keeping its meaning is worth one extra match in
