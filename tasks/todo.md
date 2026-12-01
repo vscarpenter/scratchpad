@@ -35,6 +35,12 @@ Follow-ups for later phases:
   of `db.js` (3.8) closes it.
 - The Safari notice skips Chrome, Firefox, Edge, and Opera on iOS. They
   run WebKit and may share the 7-day cap, but the copy names Safari.
+- CI's apt mirrors are slow even on `ubuntu-24.04`: on #49's green run,
+  webkit 2/2 spent 16 min 57 s fetching 137 MB of Playwright's system
+  packages and 5.4 min on tests. Running the browser jobs in
+  `mcr.microsoft.com/playwright:v1.62.1-noble` would skip apt entirely.
+- The browser coverage floor is 39.0% and the suite measured 46.22% locally.
+  Raise it once CI reports its own number.
 
 ## Resuming From Here
 
@@ -43,7 +49,7 @@ Follow-ups for later phases:
   `CI=1`: Chromium 751, Firefox 735 (2 flaky, unrelated), WebKit 719.
 - PR #49 (`ci/phone-specs-need-webkit`) now carries the `ubuntu-24.04`
   runner pin (e1bcf9a) and the word-broken 2 MB fixture (fe1da6e), pushed
-  2026-12-01. Its checks were running at the time of writing.
+  2026-12-01. Every check passed on that push, and it's ready to merge.
 - Next: once #49 is green and Vinny merges it, rebase this branch on main
   (`tasks/lessons.md` will conflict at its end; keep both sides), rerun the
   suite, and, with Vinny's go-ahead, push and open the Phase 1 PR. Then
