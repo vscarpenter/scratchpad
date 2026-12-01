@@ -18,32 +18,40 @@ Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
 - [x] 1.8 Sanitizer hardening and a hostile-content test (0666e38).
 - [x] 1.6 Persistent storage after the first save, and only JSON or
       encrypted exports count as a backup (f5d7cfd).
-- [ ] 1.6 Safari notice: waits on Vinny's answer to the proposal in the
-      ledger. An installed web app starts with no notes, so the copy has to
-      say to export first.
-- [ ] At the end of Phase 1, lower the `app.js` ceiling in
-      `config/structure-baseline.json` to its new size, and the legacy
-      long-function count to 98.
+- [x] 1.6 Safari notice, approved by Vinny as proposed (7405dbc). An
+      installed web app starts with no notes, so the copy says to export
+      first.
+- [x] Ratchet: `app.js` ceiling 5950 to 5909, legacy long functions 99 to
+      98, and the stale `daily-note.spec.js` exception removed (8fe2149).
+
+Follow-ups for later phases:
+
+- WebKit takes over 36 s to lay out one 2 MB unbroken token, so a Safari
+  user who pastes a big base64 blob would freeze the tab. fe1da6e only
+  keeps the test fixture word-broken.
+- 1.5 reads the snapshots just before the import transaction, not inside
+  it, because `db.js` is at its ceiling. A save from another tab in that
+  gap can still be replaced without a snapshot. Moving `importRecords` out
+  of `db.js` (3.8) closes it.
+- The Safari notice skips Chrome, Firefox, Edge, and Opera on iOS. They
+  run WebKit and may share the 7-day cap, but the copy names Safari.
 
 ## Resuming From Here
 
-- Done: Phase 0 merged as #48. Phase 1 items 1.1 to 1.8 are committed on
-  `fix/data-loss-paths`, not pushed, except the Safari notice. With 1.6
-  built, all three browsers pass with `CI=1`: Chromium 745, Firefox 731,
-  WebKit 711 (2 flaky in `data-erasure.spec.js`, both passing on retry;
-  neither saves a note).
-- PR #49 (`ci/phone-specs-need-webkit`, 382b4de) is pushed and still red.
-  Two more commits sit in the scratch worktree, not pushed: e1bcf9a pins
-  the runners to `ubuntu-24.04`, because Ubuntu 26.04 mirrors keep
-  dropping Playwright's font packages, and fe1da6e makes the 2 MB import
-  fixture word-broken, because WebKit takes over 36 s to lay out one 2 MB
-  token.
-- Next: the Safari notice, if Vinny approves it, then the ceiling ratchet. With Vinny's
-  go-ahead, push e1bcf9a and fe1da6e to #49; once #49 merges, rebase this
-  branch on main, push it, and open the Phase 1 PR.
-- Blockers: pushes wait on Vinny. The Safari notice waits on his answer.
-- Assumptions: `persist()` runs fire-and-forget after Save, so a browser
-  prompt (Firefox shows one) never holds up the save.
+- Done: Phase 1 is built and committed on `fix/data-loss-paths` (90619b3 to
+  8fe2149), not pushed. With every item in, all three browsers pass with
+  `CI=1`: Chromium 751, Firefox 735 (2 flaky, unrelated), WebKit 719.
+- PR #49 (`ci/phone-specs-need-webkit`) now carries the `ubuntu-24.04`
+  runner pin (e1bcf9a) and the word-broken 2 MB fixture (fe1da6e), pushed
+  2026-12-01. Its checks were running at the time of writing.
+- Next: once #49 is green and Vinny merges it, rebase this branch on main
+  (`tasks/lessons.md` will conflict at its end; keep both sides), rerun the
+  suite, and, with Vinny's go-ahead, push and open the Phase 1 PR. Then
+  `/release-prep` for the 5.0.x patch is Vinny's call.
+- Blockers: pushing this branch and opening its PR wait on Vinny.
+- Assumptions: the linked-folder check needs no update. The two lines
+  1.6 added to `saveCurrent` touch only localStorage, the storage API, and
+  a toast, none of which `world.mjs` models.
 
 # Colorize pass: Indigo marks where you are (2026-11-12)
 
