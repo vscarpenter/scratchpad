@@ -242,3 +242,19 @@
 - Chromium's forced-colors emulation flips the media query but reports author
   colors in computed style. A test can pin forced-colors rules, but not the
   forced palette itself.
+- Playwright pins a build of every browser, not only Chromium. On
+  2026-12-01, 1.62.1 wanted Chromium 1234, Firefox 1538, and WebKit 2336,
+  and only newer builds were installed. After a Playwright bump or on a new
+  machine, run `node_modules/.bin/playwright install chromium firefox webkit`.
+- A branch rule that requires a check waits forever when the workflow never
+  starts, so docs-only skips can't use `paths-ignore`. Skip inside the
+  workflow instead: a skipped job counts as passing, and the
+  `Quality gate` job is the one check to require.
+- When a test pins the browser's time zone, pin Node's too
+  (`process.env.TZ` in `playwright.config.js`). Otherwise a date the test
+  computes disagrees with the page every evening.
+- WebKit is about half the suite's time. With CI's settings on 2026-12-01,
+  Chromium took 224 s, Firefox 466 s, and WebKit 750 s locally, which is
+  why CI splits WebKit into two shards. At the default local worker count
+  (seven here), WebKit timed out in page setup on eight tests that all
+  passed at two workers.

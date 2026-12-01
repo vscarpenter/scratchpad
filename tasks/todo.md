@@ -1,3 +1,40 @@
+# Roadmap Phase 0: fast and binding CI (2026-12-01)
+
+Tier: Standard. Config in two files plus docs, easy to revert, and
+`tasks/roadmap.md` is the plan. Vinny took every recommendation in the
+roadmap's Decisions section and asked to start Phase 0.
+
+- [x] 0.4 Installed the browser builds Playwright 1.62.1 pins (Chromium 1234,
+      Firefox 1538, WebKit 2336). All three were missing.
+- [x] 0.3 UTC and en-US for every test, with Node's `TZ` pinned to match
+      (9ae42bc).
+- [x] 0.1 Parallel browser jobs with two workers, WebKit in two shards,
+      superseded PR runs cancelled, docs-only changes skip the browser jobs,
+      reports upload on failure, and one `Quality gate` job (6ca7bc8).
+- [ ] 0.1 follow-up: read the first real run's job times. The target is
+      under 15 minutes for the slowest job.
+- [ ] 0.2 Ruleset, after the CI branch merges (decision 2).
+
+## Resuming From Here
+
+- Done: 0.1, 0.3, and 0.4 on branch `ci/fast-binding-checks`, four commits
+  ahead of main. `bun run verify` passes. With `CI=1`, all three browsers
+  pass locally; WebKit had 10 tests pass only on retry, all layout or timing
+  (roadmap 4.6).
+- Next: Vinny runs `gh auth login -h github.com` (the stored token is
+  invalid), then push the branch and open the PR with his go-ahead. When
+  the `Quality gate` check is green and the PR merges, update ruleset
+  20856241 (`main-protection`): read it with
+  `gh api repos/vscarpenter/scratchpad/rulesets/20856241`, keep its
+  conditions, and PUT rules for deletion, non_fast_forward, pull_request
+  (0 approvals), and required_status_checks (`Quality gate`, integration
+  15368, not strict), with bypass actor RepositoryRole 5 in
+  `pull_request` mode. Then Phase 1.
+- Blockers: `gh` is logged out. `actionlint` couldn't run here, so the
+  first CI run is the workflow's real check.
+- Assumptions: two workers per job fits a four-core runner; the WebKit
+  split comes from scaling local times onto the last CI run.
+
 # Colorize pass: Indigo marks where you are (2026-11-12)
 
 Tier: Non-trivial, because it changes a shared design token and revises three

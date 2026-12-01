@@ -4,6 +4,12 @@ const { defineConfig, devices } = require('@playwright/test');
 // Override when something else owns 8080 (e.g. SCRATCHPAD_TEST_PORT=8091 npm test).
 const port = Number(process.env.SCRATCHPAD_TEST_PORT) || 8080;
 
+// CI runs in UTC, so local runs match it. Node follows too, so a date a test
+// computes agrees with the one the page renders. Specs that exercise daylight
+// saving time set their own timezoneId.
+const timezoneId = 'UTC';
+process.env.TZ = timezoneId;
+
 module.exports = defineConfig({
   testDir: './tests',
   timeout: 30_000,
@@ -11,10 +17,13 @@ module.exports = defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Each CI job runs one browser on a four-core runner.
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? [['html'], ['list']] : 'list',
   use: {
     baseURL: 'http://127.0.0.1:' + port,
+    timezoneId,
+    locale: 'en-US',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',

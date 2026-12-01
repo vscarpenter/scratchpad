@@ -9,8 +9,44 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels its older run. Pushes to main each get
+# their own group, so every commit on main is checked.
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      browser: ${{ steps.diff.outputs.browser }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # Skip the browser suite only when every changed file is Markdown or
+      # lives under docs/ or tasks/. Anything else, or a base we can't read,
+      # runs it.
+      - name: Decide whether the browser suite runs
+        id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          browser=true
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$BASE_SHA" HEAD)
+            printf 'Changed files:\n%s\n' "$changed"
+            if ! grep -qvE '^(docs|tasks)/|\.md$' <<< "$changed"; then
+              browser=false
+            fi
+          fi
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+
   verify:
+    name: Mechanical gates
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -24,13 +60,69 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install Playwright browsers
-        run: bunx playwright install --with-deps
+      # The coverage gate drives Chromium.
+      - name: Install Chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: Run mechanical quality gates
         env:
           QUALITY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bun run verify
 
+  browser:
+    name: Browser suite (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: chromium, shard: 1, shards: 1 }
+          - { project: firefox, shard: 1, shards: 1 }
+          # WebKit takes about half the suite's time, so two runners share it.
+          - { project: webkit, shard: 1, shards: 2 }
+          - { project: webkit, shard: 2, shards: 2 }
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install pinned Bun
+        run: npm install --global bun@1.4.0
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Install ${{ matrix.project }}
+        run: bunx playwright install --with-deps ${{ matrix.project }}
+
       - name: Run browser suite
-        run: bun run test
+        run: bun run test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 14
+
+  # The one check a branch ruleset requires. It passes when every job passed,
+  # or when the browser suite was skipped for a docs-only change.
+  quality:
+    name: Quality gate
+    needs: [changes, verify, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for result in $RESULTS; do
+            case "$result" in
+              success | skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

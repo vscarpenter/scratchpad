@@ -3,11 +3,11 @@
 The Playwright suite covers Scratchpad's user-facing browser behavior across
 Chromium, Firefox, and WebKit. The external `mailto:` handoff is verified in
 Chromium because Playwright exposes external-protocol navigation details there.
-The guide popup test (`guide.spec.js` "command palette opens the guide in a
-new tab") is CI-scoped: it launches a pristine browser process, but new-page
-target attach starves on a busy local machine even solo, so it skips locally
-with a visible reason and runs in CI (workers: 1, retries: 2) where it is
-deterministic. `CI=1 npm test` forces the serialized shape locally.
+CI gives each browser its own job, splits WebKit across two, and runs every
+job with two workers and two retries. `CI=1 npm test` uses the same settings
+locally. Every test runs in UTC with
+the `en-US` locale unless its spec sets its own `timezoneId`, as
+`day-boundaries.spec.js` does for daylight saving time.
 
 | Product area | End-to-end specs |
 | --- | --- |
