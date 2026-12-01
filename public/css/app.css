@@ -4562,7 +4562,7 @@ body:not(.page-privacy) {
 .about-display-phrase {
   white-space: nowrap;
 }
-/* Under 360px two lines would need type near body size, so each sentence
+/* Under 360px two lines would need type near body size, so each phrase
    takes its own line at a larger size. */
 @media (max-width: 359px) {
   .about-display { font-size: 32px; }

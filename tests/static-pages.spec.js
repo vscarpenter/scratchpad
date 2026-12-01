@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 
 const PAGES = [
-  { path: '/about.html', heading: /Your thoughts[\s\S]*Your browser[\s\S]*Your business/i },
+  { path: '/about.html', heading: /A daily\s+writing habit\s+with nothing\s+in front of it/i },
   { path: '/guide.html', heading: /How to use Scratchpad/i },
   { path: '/privacy.html', heading: /Your notes stay on/i },
   { path: '/terms.html', heading: /Plain-language terms/i },
@@ -126,8 +126,8 @@ for (const width of [1440, 768, 390, 360]) {
   });
 }
 
-test('the About headline stacks one sentence per line under 360px', async ({ page }) => {
-  expect(await aboutHeadlineAt(page, 320)).toBe(3);
+test('the About headline stacks one phrase per line under 360px', async ({ page }) => {
+  expect(await aboutHeadlineAt(page, 320)).toBe(4);
   const size = await page.locator('h1').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(size).toBeGreaterThanOrEqual(30);
 });
