@@ -4,30 +4,30 @@ Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
 `tasks/spec.md`, approved by Vinny on 2026-12-01). Branch:
 `fix/data-loss-paths`. Ships as a 5.0.x patch through `/release-prep`.
 
-- [x] 1.4 Every single-record write resolves on commit (90619b3).
+- [x] 1.4 Every single-record write resolves on commit (963aed0).
 - [x] 1.2, 1.3, and the rest of 1.4: `drafts.js` writes at least every 2 s,
       flushes on page hide, warns before leaving unsaved edits, offers any
       draft that differs, flags a stale one for Save's conflict check, and
-      marks failed draft writes and full storage (94d75b5).
+      marks failed draft writes and full storage (905eb19).
 - [x] 1.1 Metadata writes through one read-patch-write transaction in
-      `note-patch.js` (spec 92b66d3; build 028ec29 and 229ceca).
+      `note-patch.js` (spec 58f58f6; build dfd5ec4 and a3fe49b).
 - [x] 1.7 Each housekeeping step fails on its own, and a closed connection
-      reopens on the next call (4d6d1a3). Housekeeping still runs before the
+      reopens on the next call (7039b96). Housekeeping still runs before the
       load; see the ledger for why.
-- [x] 1.5 Import replace snapshots each overwritten note (653b74d).
-- [x] 1.8 Sanitizer hardening and a hostile-content test (0666e38).
+- [x] 1.5 Import replace snapshots each overwritten note (590b73f).
+- [x] 1.8 Sanitizer hardening and a hostile-content test (b13bfdf).
 - [x] 1.6 Persistent storage after the first save, and only JSON or
-      encrypted exports count as a backup (f5d7cfd).
-- [x] 1.6 Safari notice, approved by Vinny as proposed (7405dbc). An
+      encrypted exports count as a backup (8147e80).
+- [x] 1.6 Safari notice, approved by Vinny as proposed (828f3e7). An
       installed web app starts with no notes, so the copy says to export
       first.
 - [x] Ratchet: `app.js` ceiling 5950 to 5909, legacy long functions 99 to
-      98, and the stale `daily-note.spec.js` exception removed (8fe2149).
+      98, and the stale `daily-note.spec.js` exception removed (41e5f22).
 
 Follow-ups for later phases:
 
 - WebKit takes over 36 s to lay out one 2 MB unbroken token, so a Safari
-  user who pastes a big base64 blob would freeze the tab. fe1da6e only
+  user who pastes a big base64 blob would freeze the tab. #49 only
   keeps the test fixture word-broken.
 - 1.5 reads the snapshots just before the import transaction, not inside
   it, because `db.js` is at its ceiling. A save from another tab in that
@@ -44,15 +44,13 @@ Follow-ups for later phases:
 
 ## Resuming From Here
 
-- Done: Phase 1 is built and committed on `fix/data-loss-paths` (90619b3 to
-  8fe2149), not pushed. With every item in, all three browsers pass with
-  `CI=1`: Chromium 751, Firefox 735 (2 flaky, unrelated), WebKit 719.
-- PR #49 (`ci/phone-specs-need-webkit`) now carries the `ubuntu-24.04`
-  runner pin (e1bcf9a) and the word-broken 2 MB fixture (fe1da6e), pushed
-  2026-12-01. Every check passed on that push, and it's ready to merge.
-- Next: once #49 is green and Vinny merges it, rebase this branch on main
-  (`tasks/lessons.md` will conflict at its end; keep both sides), rerun the
-  suite, and, with Vinny's go-ahead, push and open the Phase 1 PR. Then
+- Done: Phase 1 is built and committed on `fix/data-loss-paths` (963aed0 to
+  41e5f22), not pushed. Vinny merged #49 on 2026-12-01, and the branch is
+  rebased onto it; `tasks/lessons.md` kept both sides. After the rebase, all
+  three browsers pass with `CI=1` and none flaky: Chromium 751, Firefox 737,
+  WebKit 719.
+- Next: with Vinny's go-ahead, push and open the Phase 1 PR. Its description
+  is drafted in the session scratchpad as `phase1-pr-body.md`. Then
   `/release-prep` for the 5.0.x patch is Vinny's call.
 - Blockers: pushing this branch and opening its PR wait on Vinny.
 - Assumptions: the linked-folder check needs no update. The two lines
