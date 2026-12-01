@@ -1,3 +1,30 @@
+# Roadmap Phase 2: the writing loop (2026-12-01)
+
+Branch: `feat/writing-loop`, stacked on `fix/data-loss-paths` because both
+change `app.js` heavily. Once #50 merges, rebase with
+`git rebase --onto main fix/data-loss-paths`.
+
+Tiers: Standard for 2.2, 2.3, 2.4, 2.8, 2.9, 2.10, 2.11, and 2.12, built
+test-first. Non-trivial for 2.1, 2.5, 2.6, and 2.7, which reshape the v6
+layout or the keyboard model, so they share one spec and wait on Vinny's
+design approval. Each item pays for any line it adds to `app.js`, which
+starts the phase at its ceiling.
+
+- [x] 2.3 A blank new note goes when the selection leaves it.
+      `blank-note.js` makes the record and deletes it if it's still blank
+      and unsaved, and the linked folder removes its file. `app.js` gives
+      back 11 lines.
+- [ ] 2.9 Each History entry says what changed.
+- [ ] 2.11 Settings: the linked-folder dot, "Erase local data" on one
+      line, and one note count.
+- [ ] 2.10 Copy pass on the Welcome note, guide, and About.
+- [ ] 2.4 Backup chip in the layout flow, neutral until there's writing,
+      and an Export button that exports.
+- [ ] 2.8 Footer out of the app shell.
+- [ ] 2.12 One scrolling format toolbar row on phones.
+- [ ] 2.2 Focus stays with the writer (decision 3).
+- [ ] Spec for 2.1, 2.5, 2.6, and 2.7, then Vinny's design approval.
+
 # Roadmap Phase 1: close the data-loss paths (2026-12-01)
 
 Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
