@@ -9,7 +9,6 @@
   const Zip = window.ScratchpadZip;
   const HomeDesk = window.ScratchpadHomeDesk;
   const REVISION_LIMIT = 10;
-  const DRAFT_DEBOUNCE_MS = 350;
   const IMPORT_MAX_FILE_BYTES = 2 * 1024 * 1024;
   const IMPORT_MAX_NOTES = 1000;
   const IMPORT_MAX_REVISIONS = 5000;
@@ -477,7 +476,8 @@
       return await work();
     } catch (e) {
       console.error(errorMessage, e);
-      toast(errorMessage, { tone: 'error', persist: true });
+      const full = DB.isQuotaError(e) ? " This browser's storage is full: export a backup, then empty Trash to make room." : '';
+      toast(errorMessage + full, { tone: 'error', persist: true });
       return undefined;
     } finally {
       setControlsBusy(controls, false);
@@ -3159,83 +3159,9 @@
     });
   }
 
-  // -------- Drafts --------
-  async function persistDraftNow() {
-    // A debounced write can fire mid-save; landing after the save's draft
-    // removal would resurface the saved text as "unsaved edits" later.
-    if (!state.editing || !state.selectedId || state.busy.has('save')) return;
-    const note = getNote(state.selectedId);
-    if (!note || isTrashed(note)) return;
-    const updatedAt = now();
-    try {
-      await DB.putDraft({
-        noteId: note.id,
-        title: els.titleInput.value.trim(),
-        body: els.editor.value,
-        updatedAt,
-      });
-    } catch (e) {
-      console.warn('Draft persistence failed', e);
-    }
-  }
-
-  const persistDraftDebounced = debounce(persistDraftNow, DRAFT_DEBOUNCE_MS);
-
-  async function discardCurrentDraft() {
-    const note = getNote(state.selectedId);
-    if (!note) return;
-    await DB.removeDraft(note.id);
-  }
-
-  async function maybePromptDraftForSelected() {
-    const note = getNote(state.selectedId);
-    if (!note || isTrashed(note) || state.editing || state.promptedDrafts.has(note.id)) return;
-    const draft = await DB.getDraft(note.id);
-    if (!draft || !Number.isFinite(draft.updatedAt) || draft.updatedAt <= note.updatedAt) return;
-    state.promptedDrafts.add(note.id);
-    els.draftDialogCopy.textContent =
-      'Scratchpad found unsaved edits from ' + formatFullTimestamp(draft.updatedAt) + ' that are newer than the saved note.';
-    openDialog(els.draftDialog);
-    const decision = await waitForDraftDecision();
-    if (decision === 'restore') {
-      state.view = 'active';
-      state.selectedId = note.id;
-      state.editing = true;
-      state.dirty = true;
-      renderEditor();
-      els.titleInput.value = draft.title || '';
-      els.editor.value = draft.body || '';
-      els.dirtyIndicator.hidden = false;
-      window.ScratchpadFind.editorFocus(els.editor);
-    } else if (decision === 'discard') {
-      await DB.removeDraft(note.id);
-      renderAll();
-    } else {
-      state.promptedDrafts.delete(note.id);
-    }
-  }
-
-  function waitForDraftDecision() {
-    return new Promise((resolve) => {
-      let decided = null;
-      const onRestore = () => {
-        decided = 'restore';
-        closeDialog(els.draftDialog);
-      };
-      const onDiscard = () => {
-        decided = 'discard';
-        closeDialog(els.draftDialog);
-      };
-      const onClose = () => {
-        els.restoreDraft.removeEventListener('click', onRestore);
-        els.discardDraft.removeEventListener('click', onDiscard);
-        resolve(decided);
-      };
-      els.restoreDraft.addEventListener('click', onRestore, { once: true });
-      els.discardDraft.addEventListener('click', onDiscard, { once: true });
-      els.draftDialog.addEventListener('close', onClose, { once: true });
-    });
-  }
+  // -------- Drafts (drafts.js) --------
+  const discardCurrentDraft = () => window.ScratchpadDrafts.discardCurrent();
+  const maybePromptDraftForSelected = () => window.ScratchpadDrafts.offerForSelected();
 
   function markDirty() {
     if (!state.editing) return;
@@ -3243,8 +3169,8 @@
     state.dirty = true;
     els.dirtyIndicator.hidden = false;
     els.discardOverflowBtn.hidden = false;
-    if (wasDirty) persistDraftDebounced();
-    else persistDraftNow();
+    if (wasDirty) window.ScratchpadDrafts.schedule();
+    else window.ScratchpadDrafts.begin();
   }
 
   async function handleTitleInput() {
@@ -5547,7 +5473,7 @@
       if (!note || isTrashed(note)) return;
       const v = els.titleInput.value.trim();
       if (state.editing) {
-        persistDraftDebounced();
+        window.ScratchpadDrafts.schedule();
         return;
       }
       if ((note.title || '') === v) {
@@ -5899,6 +5825,8 @@
     });
     initCrossTabSync();
     if (window.ScratchpadFind) window.ScratchpadFind.init({ editor: els.editor, onToast: toast });
+    window.ScratchpadDrafts.init({ DB, state, els, getNote, isTrashed, now, openDialog, closeDialog, formatFullTimestamp, renderEditor, renderAll, toast,
+      focusEditor: () => window.ScratchpadFind.editorFocus(els.editor) });
     if (window.ScratchpadPaste) window.ScratchpadPaste.bind(els.editor);
     if (window.ScratchpadMentions) window.ScratchpadMentions.init({ notes: () => state.notes, editing: () => state.editing, deriveTitle, isTrashed, isArchived,
       openNote: openNoteFromCommand, mutateNoteBody, getDrafts: () => DB.getAllDrafts(), rerender: renderEditor, toast });

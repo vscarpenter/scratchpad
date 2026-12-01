@@ -102,6 +102,10 @@
     return request.result;
   }
 
+  function isQuotaError(error) {
+    return !!error && error.name === 'QuotaExceededError';
+  }
+
   async function getAll() {
     const store = await tx(STORES.notes, 'readonly');
     return reqToPromise(store.getAll());
@@ -404,5 +408,6 @@
     tx,
     reqToPromise,
     transactionDone,
+    isQuotaError,
   };
 })();
