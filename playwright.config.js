@@ -17,7 +17,8 @@ module.exports = defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  // Each CI job runs one browser on a four-core runner.
+  workers: process.env.CI ? 2 : undefined,
   reporter: process.env.CI ? [['html'], ['list']] : 'list',
   use: {
     baseURL: 'http://127.0.0.1:' + port,

@@ -25,14 +25,14 @@ before refactoring shared behavior. Keep commits focused and use
 
 ### Full-suite release gate
 
-The guide popup test (`guide.spec.js` "command palette opens the guide in a new
-tab") is CI-scoped: new-page target attach is ambient-load-sensitive, and on
-a busy local machine Playwright starves attaching the popup even solo, in a
-pristine process, with long timeouts, and across retries. CI (workers: 1,
-retries: 2) runs serialized on controlled hardware where the assertion is
-deterministic, so the test skips locally with a visible reason and runs in
-CI. Local `npm test` is otherwise the full gate; `CI=1 npm test` forces the
-serialized shape including the popup test.
+Local `npm test` is the full gate. CI runs the same suite as four parallel
+jobs, one each for Chromium and Firefox and two that split WebKit, each with
+two workers and two retries. `CI=1 npm test` uses those settings locally. Every test runs in UTC with the
+`en-US` locale, so a date-sensitive test behaves the same on any machine. A
+spec that covers daylight saving time sets its own `timezoneId`, as
+`day-boundaries.spec.js` does. A pull request that changes only Markdown,
+`docs/`, or `tasks/` skips the browser jobs, and the `Quality gate` check
+still reports, so a branch rule can require it.
 
 `npm run verify` enforces the incremental quality contract. Existing file,
 function, nesting, type, and coverage gaps are recorded as ceilings, not
