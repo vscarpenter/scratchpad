@@ -93,8 +93,10 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      - name: Install ${{ matrix.project }}
-        run: bunx playwright install --with-deps ${{ matrix.project }}
+      # The phone specs use the iPhone 13 preset, whose defaultBrowserType
+      # launches WebKit from every project, so every job needs WebKit too.
+      - name: Install ${{ matrix.project }} and WebKit
+        run: bunx playwright install --with-deps ${{ matrix.project }} webkit
 
       - name: Run browser suite
         run: bun run test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}

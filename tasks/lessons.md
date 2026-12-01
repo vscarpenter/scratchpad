@@ -258,3 +258,8 @@
   why CI splits WebKit into two shards. At the default local worker count
   (seven here), WebKit timed out in page setup on eight tests that all
   passed at two workers.
+- A Playwright device preset brings its browser with it. `devices['iPhone 13']`
+  sets `defaultBrowserType: 'webkit'`, so the phone specs launch WebKit from
+  the Chromium and Firefox projects too. A CI job that installs only its own
+  browser fails them with "Executable doesn't exist", which is how #48 turned
+  `main` red. Every browser job installs WebKit as well.
