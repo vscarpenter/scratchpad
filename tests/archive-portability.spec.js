@@ -62,6 +62,7 @@ test.describe('Archive portability', () => {
       ),
     });
     await page.locator('#confirm-import').click();
+    await expect(page.locator('#import-preview-dialog')).toBeHidden();
 
     const note = await page.evaluate(async () =>
       (await window.ScratchpadDB.getAll()).find((item) => item.title === 'Imported archive'),
@@ -91,6 +92,7 @@ test.describe('Archive portability', () => {
       folders: [],
     });
     await page.locator('#confirm-import').click();
+    await expect(page.locator('#import-preview-dialog')).toBeHidden();
 
     const note = await page.evaluate(() => window.ScratchpadDB.get('legacy-v3'));
     expect(note.archivedAt).toBeNull();
@@ -118,6 +120,7 @@ test.describe('Archive portability', () => {
       folders: [],
     });
     await page.locator('#confirm-import').click();
+    await expect(page.locator('#import-preview-dialog')).toBeHidden();
 
     const imported = await page.evaluate(async () =>
       (await window.ScratchpadDB.getAll()).find((note) => note.title === 'Imported archived copy'),

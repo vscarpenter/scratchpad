@@ -2785,7 +2785,12 @@
   }
 
   async function storeRevision(note) {
-    const snapshot = normalizeRevision({
+    await DB.putRevision(revisionOf(note));
+    await DB.pruneRevisions(note.id, REVISION_LIMIT);
+  }
+
+  function revisionOf(note) {
+    return normalizeRevision({
       id: uuid(),
       noteId: note.id,
       title: note.title || '',
@@ -2797,8 +2802,16 @@
       savedAt: now(),
       deletedAt: note.deletedAt,
     }, note.id);
-    await DB.putRevision(snapshot);
-    await DB.pruneRevisions(note.id, REVISION_LIMIT);
+  }
+
+  // An import overwrites a note whose id it shares, whatever this tab knew of
+  // it, so History keeps the stored text of each one it would change.
+  async function replacedSnapshots(notes) {
+    const stored = new Map((await DB.getAll()).map((raw) => [raw.id, normalizeNote(raw)]));
+    return notes
+      .map((note) => ({ next: note, current: stored.get(note.id) }))
+      .filter(({ next, current }) => current && (current.title !== (next.title || '') || current.body !== (next.body || '')))
+      .map(({ current }) => revisionOf(current));
   }
 
   async function applyArchiveState(note, archivedAt) {
@@ -5174,6 +5187,7 @@
         foldersToImport.push({ ...folder, name });
         if (!isDailyNotesFolder(folder)) importedUserFolderCount += 1;
       }
+      revisionsToImport.push(...(await replacedSnapshots(notesToImport)));
       await DB.importRecords(notesToImport, revisionsToImport, REVISION_LIMIT, foldersToImport, attachments.records);
       for (const note of notesToImport) broadcastChange({ type: 'note-changed', noteId: note.id, updatedAt: note.updatedAt });
       if (foldersToImport.length) broadcastChange({ type: 'folders-changed' });
