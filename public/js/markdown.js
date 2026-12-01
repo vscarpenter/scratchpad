@@ -3,22 +3,43 @@
   'use strict';
 
   const SAFE_URI_PATTERN = /^(?:(?:https?|mailto|tel):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i;
+  // Rendering a note must send no request, so anything that fetches on its
+  // own goes: media elements, background and poster, and every image source
+  // but an attachment. Named props get a prefix so ids can't shadow the app's.
   const SANITIZE_CONFIG = Object.freeze({
     USE_PROFILES: { html: true },
     ADD_ATTR: ['target', 'rel'],
-    FORBID_TAGS: ['style', 'svg', 'math', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select'],
-    FORBID_ATTR: ['style', 'srcset', 'formaction'],
+    FORBID_TAGS: [
+      'style',
+      'svg',
+      'math',
+      'iframe',
+      'object',
+      'embed',
+      'form',
+      'input',
+      'button',
+      'textarea',
+      'select',
+      'audio',
+      'video',
+      'source',
+      'track',
+      'picture',
+    ],
+    FORBID_ATTR: ['style', 'srcset', 'formaction', 'background', 'poster', 'ping'],
     ALLOW_DATA_ATTR: false,
+    SANITIZE_NAMED_PROPS: true,
     ALLOWED_URI_REGEXP: SAFE_URI_PATTERN,
     RETURN_DOM_FRAGMENT: true,
   });
 
   // blob: URLs are same-origin object URLs minted by attachments.js; they are
   // admitted on img[src] only, never on links.
+  const ATTACHMENT_URL_PREFIX = 'blob:' + window.location.origin + '/';
   if (window.DOMPurify && typeof window.DOMPurify.addHook === 'function') {
     window.DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
-      const prefix = 'blob:' + window.location.origin + '/';
-      if (node.nodeName === 'IMG' && data.attrName === 'src' && data.attrValue.startsWith(prefix))
+      if (node.nodeName === 'IMG' && data.attrName === 'src' && data.attrValue.startsWith(ATTACHMENT_URL_PREFIX))
         data.forceKeepAttr = true;
     });
   }
@@ -112,15 +133,6 @@
     return node;
   }
 
-  function isSameOriginAsset(url) {
-    try {
-      const parsed = new URL(url, window.location.href);
-      return parsed.origin === window.location.origin;
-    } catch (e) {
-      return false;
-    }
-  }
-
   function hardenLinks(root) {
     for (const a of root.querySelectorAll('a[href]')) {
       const href = a.getAttribute('href') || '';
@@ -132,10 +144,11 @@
     }
   }
 
+  // A same-origin path still sends a request (to /api/share, say), so only
+  // attachment URLs keep their src.
   function stripRemoteAssets(root) {
     for (const node of root.querySelectorAll('[src]')) {
-      const src = node.getAttribute('src') || '';
-      if (!src.trim() || !isSameOriginAsset(src)) node.removeAttribute('src');
+      if (!(node.getAttribute('src') || '').startsWith(ATTACHMENT_URL_PREFIX)) node.removeAttribute('src');
     }
   }
 
