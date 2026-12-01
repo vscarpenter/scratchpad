@@ -2928,6 +2928,11 @@ body:not(.page-privacy) {
   margin: 0 0 4px;
 }
 
+/* The description wraps; the button's label stays on one line. */
+.danger-zone .btn {
+  flex-shrink: 0;
+}
+
 .danger-zone p {
   margin: 0;
   color: var(--gray-700);

@@ -3910,8 +3910,11 @@
 
   async function renderBackupMenuMeta() {
     if (!els.backupMenuMeta) return;
-    const count = preservedNotes().length;
+    // Counted as Settings counts them: active notes, then archived ones.
+    const count = activeNotes().length;
+    const archived = archivedNotes().length;
     const parts = [count === 1 ? '1 note' : count + ' notes'];
+    if (archived) parts.push(archived + ' archived');
     if (navigator.storage && typeof navigator.storage.estimate === 'function') {
       try {
         const estimate = await navigator.storage.estimate();
@@ -4038,8 +4041,9 @@
     syncDataStatusRows();
   }
 
+  // linked-folder.js sets its own row's state, which "Not linked" text would read as fine.
   function syncDataStatusRows() {
-    for (const row of document.querySelectorAll('.data-status-row')) {
+    for (const row of document.querySelectorAll('.data-status-row:not(#linked-folder-row)')) {
       const value = row.querySelector('.data-status-value');
       row.dataset.state = window.ScratchpadDialogs.statusState(value ? value.textContent : '');
     }

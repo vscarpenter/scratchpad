@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const { gotoApp, seedRawNotes, openSettings } = require('./helpers');
+const { gotoApp, seedRawNotes, openSettings, openBackupMenu } = require('./helpers');
 
 test.describe('local diagnostics', () => {
   test('reports active, archived, trash, revision, draft, and storage health', async ({ page }) => {
@@ -41,6 +41,20 @@ test.describe('local diagnostics', () => {
     await expect(page.locator('#diagnostic-storage')).not.toHaveText('Checking...');
     await expect(page.locator('#diagnostic-last-backup')).not.toHaveText('Checking...');
   });
+});
+
+test('the backup menu counts notes the way Settings does', async ({ page }) => {
+  await seedRawNotes(page, [
+    { id: 'count-a', title: 'A', body: 'A.' },
+    { id: 'count-b', title: 'B', body: 'B.' },
+    { id: 'count-archived', title: 'Archived', body: 'C.', archivedAt: Date.now() },
+  ]);
+  await openBackupMenu(page);
+  await expect(page.locator('#backup-menu-meta')).toContainText('2 notes · 1 archived');
+  await page.keyboard.press('Escape');
+  await openSettings(page);
+  await expect(page.locator('#diagnostic-active-notes')).toHaveText('2');
+  await expect(page.locator('#diagnostic-archived-notes')).toHaveText('1');
 });
 
 test.describe('Your data panel', () => {

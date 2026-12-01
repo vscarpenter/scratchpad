@@ -94,6 +94,27 @@ test('at 1280px a linked folder fits all its actions on one line', async ({ page
   expect(Math.abs(unlink.top - write.top)).toBeLessThanOrEqual(2);
 });
 
+test('an unlinked folder shows a muted dot, not the green one', async ({ page }) => {
+  await openSettingsWithPicker(page, 1280);
+  await expect(page.locator('#linked-folder-status')).toHaveText('Not linked');
+  await expect(page.locator('#linked-folder-row')).toHaveAttribute('data-state', 'muted');
+});
+
+// A Range has one client rect per line box, so distinct tops count the lines.
+const textLines = (locator) =>
+  locator.evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`at ${width}px Erase local data stays on one line`, async ({ page }) => {
+    await openSettingsWithPicker(page, width);
+    expect(await textLines(page.locator('#erase-local-data-btn'))).toBe(1);
+  });
+}
+
 test('the Settings dialog never scrolls sideways at 320px', async ({ page }) => {
   await openSettingsWithPicker(page, 320);
   const overflow = await page.locator('#settings-dialog').evaluate((dialog) => dialog.scrollWidth - dialog.clientWidth);
