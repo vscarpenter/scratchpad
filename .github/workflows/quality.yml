@@ -47,7 +47,10 @@ jobs:
 
   verify:
     name: Mechanical gates
-    runs-on: ubuntu-latest
+    # Both jobs that install browser packages stay on 24.04. On 26.04, which
+    # ubuntu-latest became, every Ubuntu mirror kept dropping the font
+    # packages Playwright installs, failing four of the first 16 job runs.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,7 +76,7 @@ jobs:
     name: Browser suite (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
     needs: changes
     if: needs.changes.outputs.browser == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
