@@ -69,6 +69,7 @@
     '/public/js/reading-place.js',
     '/public/js/drafts.js',
     '/public/js/note-patch.js',
+    '/public/js/blank-note.js',
     '/public/js/revision-diff.js',
     '/public/js/app.js',
   ];

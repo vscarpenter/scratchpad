@@ -94,6 +94,18 @@ test('saving a note rewrites its file and trashing removes it', async ({ page })
   await expect.poll(() => opfs(page, 'exists', 'sharper-idea.md')).toBe(false);
 });
 
+test('a blank new note left behind takes its file with it', async ({ page }) => {
+  await seedLinkedNotes(page);
+  await link(page);
+  await page.keyboard.press('Escape');
+  await page.locator('#new-note').click();
+  await expect(page.locator('#note-editor')).toBeFocused();
+  await expect.poll(() => opfs(page, 'exists', 'untitled-note.md')).toBe(true);
+  await page.locator('.note-row[data-id="loose-note"]').click();
+  await expect.poll(() => opfs(page, 'exists', 'untitled-note.md')).toBe(false);
+  expect(await opfs(page, 'exists', 'loose-idea.md')).toBe(true);
+});
+
 test('reading applies an external edit, keeps a conflict loser as a revision, and adopts new files', async ({
   page,
 }) => {

@@ -2506,6 +2506,7 @@
 
   function renderAll() {
     ensureSelectionForView();
+    window.ScratchpadBlankNote.settle();
     renderSidebar();
     renderActiveFilter();
     updateNoteCount();
@@ -2558,25 +2559,12 @@
       if (!ok) return;
       await discardCurrentDraft();
     }
-    const t = now();
     const requestedFolderId = typeof folderId === 'string' ? folderId : currentNewNoteFolderId();
     const targetFolderId =
       requestedFolderId && !isDailyNotesFolder(requestedFolderId) && folderById(requestedFolderId)
         ? requestedFolderId
         : null;
-    const note = {
-      id: uuid(),
-      title: '',
-      body: '',
-      tags: [],
-      pinned: false,
-      folderId: targetFolderId,
-      createdAt: t,
-      updatedAt: t,
-      archivedAt: null,
-      deletedAt: null,
-      lastDraftAt: null,
-    };
+    const note = window.ScratchpadBlankNote.create(targetFolderId);
     return withBusy('create-note', [els.newNote, els.emptyNewNote], 'Could not create a new note.', async () => {
       await putNoteRecord(note);
       state.view = 'active';
@@ -5844,6 +5832,7 @@
       return matches.length ? matches[0].id : null;
     });
     window.ScratchpadNotePatch.init({ DB, normalize: normalizeNote });
+    window.ScratchpadBlankNote.init({ state, uuid, now, deleteNoteRecord });
     initCrossTabSync();
     if (window.ScratchpadFind) window.ScratchpadFind.init({ editor: els.editor, onToast: toast });
     window.ScratchpadDrafts.init({ DB, state, els, getNote, isTrashed, now, openDialog, closeDialog, formatFullTimestamp, renderEditor, renderAll, toast,
