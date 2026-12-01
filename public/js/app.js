@@ -1470,6 +1470,7 @@
     }
     // Pass the same header node back in so its listeners and els refs survive.
     els.noteList.replaceChildren(els.listHeader, ...children);
+    window.ScratchpadListKeys.settle();
     renderViewSwitch();
     renderBulkToggle();
     updateSearchPresentation(searchStatus);
@@ -5424,6 +5425,7 @@
     }, 150);
     els.search.addEventListener('input', onSearch);
     window.ScratchpadSwipeRow.attach(els.noteList, { describe: swipeSidesFor, onAction: runSwipeAction });
+    window.ScratchpadListKeys.init(els.noteList, els.search);
     SearchView.bindKeyboard({
       input: els.search,
       list: els.noteList,

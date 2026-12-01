@@ -19,7 +19,9 @@ test.describe('accessibility — interactive semantics', () => {
     await expect(page.locator('#note-title-display')).toHaveText('Alpha note');
     await expect(alphaOpen).toHaveAttribute('aria-current', 'true');
 
+    // Tag chips stay out of the tab order, so the list is one Tab stop.
     const alphaTag = alphaRow.getByRole('button', { name: 'Filter notes by tag alpha' });
+    await expect(alphaTag).toHaveAttribute('tabindex', '-1');
     await alphaTag.focus();
     await alphaTag.press('Enter');
     await expect(page.locator('#active-filter-tag')).toHaveText('#alpha');
