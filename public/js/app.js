@@ -30,6 +30,7 @@
   const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
   const LAST_BACKUP_KEY = 'scratchpad:lastBackupAt';
   const BACKUP_SNOOZE_KEY = 'scratchpad:backupReminderSnoozedUntil'; // legacy key, cleared on export
+  const STORAGE_ASKED_KEY = 'scratchpad:storageProtectionAskedAt';
   const DAY_MS = 24 * 60 * 60 * 1000;
   const BACKUP_HEALTHY_MS = 7 * DAY_MS;
   const BACKUP_AGING_MS = 30 * DAY_MS;
@@ -2744,6 +2745,7 @@
       state.editing = false;
       state.dirty = false;
       renderAll();
+      void askToKeepStorageOnce();
       await maybeOfferLinkRewrite(previousDisplayTitle, deriveTitle(nextNote), nextNote.id);
     });
   }
@@ -3971,6 +3973,20 @@
     return status;
   }
 
+  // The first save is the first time there's something worth keeping, so
+  // that's when Scratchpad asks the browser not to evict it. It asks once;
+  // the Settings button can ask again.
+  async function askToKeepStorageOnce() {
+    if (readStoredTime(STORAGE_ASKED_KEY)) return;
+    writeStoredTime(STORAGE_ASKED_KEY, now());
+    if ((await storageProtectionStatus()) !== 'Best effort') return;
+    try {
+      await navigator.storage.persist();
+    } catch (e) {
+      console.warn('Scratchpad could not ask to keep its storage.', e);
+    }
+  }
+
   async function requestStorageProtection() {
     if (!navigator.storage || typeof navigator.storage.persist !== 'function') return;
     return withBusy('storage-protection', [els.protectStorageBtn], 'Storage protection could not be requested.', async () => {
@@ -4778,7 +4794,7 @@
       const plain = !!one && files.length === 1;
       const name = (one ? files[0].name.slice(0, -3) : `scratchpad-markdown-${exportStamp()}`) + (plain ? '.md' : '.zip');
       downloadBlob(plain ? new Blob([files[0].content], { type: 'text/markdown' }) : new Blob([Zip.createZip(files)], { type: 'application/zip' }), name);
-      if (!one) recordBackupDownload();
+      // Markdown holds no Trash or History, so it doesn't count as a backup.
       toast(one ? 'Downloaded ' + name + '.' : 'Markdown ZIP downloaded.');
     });
   }

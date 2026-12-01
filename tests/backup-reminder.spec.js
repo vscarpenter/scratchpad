@@ -54,7 +54,9 @@ test.describe('backup status chip', () => {
     await expect(page.locator('#backup-chip')).toContainText('Backed up today');
   });
 
-  test('a Markdown ZIP export counts as a backup too', async ({ page }) => {
+  // A Markdown ZIP holds only active and archived notes, with no Trash or
+  // History, so it doesn't reset the backup reminder.
+  test('a Markdown ZIP export does not count as a backup', async ({ page }) => {
     await seedRawNotes(page, [{ id: 'md-export-note', title: 'Export me as Markdown', body: 'Backup body.' }]);
     await setLastBackup(page, null);
     await expect(page.locator('#backup-chip')).toHaveAttribute('data-backup-state', 'missing');
@@ -64,8 +66,9 @@ test.describe('backup status chip', () => {
     await page.locator('#export-markdown-btn').click();
     await downloadPromise;
 
-    await expect(page.locator('#backup-chip')).toHaveAttribute('data-backup-state', 'healthy');
-    await expect(page.locator('#backup-chip')).toContainText('Backed up today');
+    await expect(page.locator('#toast-region')).toContainText('Markdown ZIP downloaded.');
+    await expect(page.locator('#backup-chip')).toHaveAttribute('data-backup-state', 'missing');
+    expect(await page.evaluate(() => localStorage.getItem('scratchpad:lastBackupAt'))).toBeNull();
   });
 
   test('the chip menu opens with the keyboard and returns focus on Escape', async ({ page }) => {
