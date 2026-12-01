@@ -284,10 +284,17 @@ export class World {
     this.memory = [...this.memory, copy];
   }
 
+  // Mirrors patchNoteRecord: one transaction reads the stored note and writes
+  // only the trash fields, so no write can land between the read and the put.
   async trash(id) {
     this.note(`the user trashes ${id}`);
-    const next = { ...this.db.get(id), deletedAt: this.clock, updatedAt: this.clock };
-    await this.putNoteRecord(next);
+    const next = await this.operation(`the database trashes ${id}`, () => {
+      const stored = this.db.get(id);
+      const trashed = { ...stored, deletedAt: this.clock, updatedAt: Math.max(this.clock, stored.updatedAt + 1) };
+      this.db.set(id, trashed);
+      return trashed;
+    });
+    this.linkedFolder.noteChanged(next);
     this.memory = this.memory.map((note) => (note.id === id ? next : note));
   }
 

@@ -1,6 +1,7 @@
 # Spec: metadata writes can't overwrite newer text (roadmap 1.1)
 
-Status: waiting for Vinny's design approval. Tier: Non-trivial, because it
+Status: approved by Vinny on 2026-12-01. Deviations are in
+`tasks/implementation-notes.md`. Tier: Non-trivial, because it
 changes how every existing-note write reaches IndexedDB and adds a module.
 
 ## Goal

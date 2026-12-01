@@ -321,12 +321,6 @@
     return true;
   }
 
-  async function bulkPutNoteRecords(notes, changeType) {
-    await DB.bulkPut(notes);
-    for (const note of notes) broadcastChange({ type: changeType || 'note-changed', noteId: note.id, updatedAt: note.updatedAt });
-    if (window.ScratchpadLinkedFolder) for (const note of notes) window.ScratchpadLinkedFolder.noteChanged(note);
-  }
-
   // Metadata writes change only their own fields on the stored note
   // (note-patch.js), so a stale copy here never replaces newer text.
   async function patchNoteRecords(ids, change, changeType) {
@@ -344,9 +338,14 @@
   async function patchNoteRecord(id, change, changeType) {
     const { written, missing } = await patchNoteRecords([id], change, changeType);
     if (!missing.length) return written[0] || null;
+    noteDeletedElsewhere(id);
+    return null;
+  }
+
+  function noteDeletedElsewhere(id) {
+    forgetMissingNotes([id]);
     renderAll();
     toast('This note was deleted in another tab.', { tone: 'info' });
-    return null;
   }
 
   // Unsaved edits keep the text and version they started from when another
@@ -818,20 +817,15 @@
     }
 
     const legacyIds = new Set(legacyFolders.map((folder) => folder.id));
-    const changedNotes = state.notes
+    const changedIds = state.notes
       .filter((note) =>
         (isDailyNote(note) && note.folderId !== DAILY_NOTES_FOLDER_ID) ||
         legacyIds.has(note.folderId)
       )
-      .map((note) => ({ ...note, folderId: DAILY_NOTES_FOLDER_ID }));
+      .map((note) => note.id);
 
-    if (changedNotes.length) {
-      await bulkPutNoteRecords(changedNotes, 'note-folder-changed');
-      const nextById = new Map(changedNotes.map((note) => [note.id, note]));
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
+    if (changedIds.length) {
+      await patchNoteRecords(changedIds, () => ({ folderId: DAILY_NOTES_FOLDER_ID }), 'note-folder-changed');
     }
 
     if (legacyFolders.length) {
@@ -1152,18 +1146,15 @@
     if (!folder) return;
     const members = preservedNotes().filter((n) => noteFolderId(n) === folderId);
     const t = now();
-    const updated = members.map((note) => mode === 'trash'
-      ? { ...note, folderId: null, deletedAt: t, updatedAt: t, lastDraftAt: null }
-      : { ...note, folderId: null });
-    if (updated.length) {
-      await bulkPutNoteRecords(updated, mode === 'trash' ? undefined : 'note-folder-changed');
-      if (mode === 'trash') await Promise.all(updated.map((note) => DB.removeDraft(note.id)));
-      const nextById = new Map(updated.map((note) => [note.id, note]));
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
-      if (mode === 'trash' && state.selectedId && nextById.has(state.selectedId)) {
+    const fields = mode === 'trash' ? { folderId: null, deletedAt: t, updatedAt: t, lastDraftAt: null } : { folderId: null };
+    if (members.length) {
+      const { written } = await patchNoteRecords(
+        members.map((note) => note.id),
+        (stored) => (noteFolderId(stored) === folderId ? fields : null),
+        mode === 'trash' ? undefined : 'note-folder-changed'
+      );
+      if (mode === 'trash') await Promise.all(written.map((note) => DB.removeDraft(note.id)));
+      if (mode === 'trash' && written.some((note) => note.id === state.selectedId)) {
         state.selectedId = null;
         state.editing = false;
         state.dirty = false;
@@ -1317,6 +1308,10 @@
 
   function preservedNotes() {
     return state.notes.filter((note) => !isTrashed(note));
+  }
+
+  function idsTagged(tag) {
+    return preservedNotes().filter((note) => (note.tags || []).includes(tag)).map((note) => note.id);
   }
 
   function trashedNotes() {
@@ -3029,15 +3024,10 @@
         .reduce((sum, count) => sum + count, 0);
       await syncSharedNoteIds();
       const t = now();
-      const nextNotes = selected.map((note) => ({ ...note, deletedAt: t, updatedAt: t, lastDraftAt: null }));
-      await bulkPutNoteRecords(nextNotes);
-      await Promise.all(nextNotes.map((note) => DB.removeDraft(note.id)));
-      const nextById = new Map(nextNotes.map((note) => [note.id, note]));
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
-      if (state.selectedId && nextById.has(state.selectedId)) state.selectedId = null;
+      const trash = () => ({ deletedAt: t, updatedAt: t, lastDraftAt: null });
+      const { written } = await patchNoteRecords(selected.map((note) => note.id), trash);
+      await Promise.all(written.map((note) => DB.removeDraft(note.id)));
+      if (written.some((note) => note.id === state.selectedId)) state.selectedId = null;
       state.bulkSelectedIds.clear();
       state.bulkMode = false;
       state.editing = false;
@@ -3052,13 +3042,7 @@
     const selected = selectedBulkNotes().filter(isTrashed);
     if (!selected.length) return;
     return withBusy('bulk-restore', [], 'Restore failed. Selected notes are still in Trash.', async () => {
-      const nextNotes = selected.map((note) => ({ ...note, deletedAt: null }));
-      await bulkPutNoteRecords(nextNotes);
-      const nextById = new Map(nextNotes.map((note) => [note.id, note]));
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
+      await patchNoteRecords(selected.map((note) => note.id), () => ({ deletedAt: null }));
       state.bulkSelectedIds.clear();
       state.bulkMode = false;
       renderAll();
@@ -3122,14 +3106,12 @@
     const previous = new Map(selected.map((note) => [note.id, note.archivedAt]));
     const nextArchivedAt = shouldArchive ? now() : null;
     return withBusy('bulk-archive-state', [], 'Archive update failed. Selected notes were not changed.', async () => {
-      const nextNotes = selected.map((note) => ({ ...note, archivedAt: nextArchivedAt }));
-      await bulkPutNoteRecords(nextNotes, 'note-lifecycle-changed');
-      const nextById = new Map(nextNotes.map((note) => [note.id, note]));
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
-      if (state.selectedId && nextById.has(state.selectedId)) state.selectedId = null;
+      const { written } = await patchNoteRecords(
+        selected.map((note) => note.id),
+        () => ({ archivedAt: nextArchivedAt }),
+        'note-lifecycle-changed'
+      );
+      if (written.some((note) => note.id === state.selectedId)) state.selectedId = null;
       state.bulkSelectedIds.clear();
       state.bulkMode = false;
       renderAll();
@@ -3138,18 +3120,8 @@
         duration: 8000,
         actionLabel: 'Undo',
         action: async () => {
-          const restored = [];
-          for (const [id, archivedAt] of previous) {
-            const stored = await DB.get(id);
-            if (!stored || isTrashed(stored)) continue;
-            restored.push({ ...normalizeNote(stored), archivedAt });
-          }
-          if (restored.length) await bulkPutNoteRecords(restored, 'note-lifecycle-changed');
-          const restoredById = new Map(restored.map((note) => [note.id, note]));
-          for (const note of state.notes) {
-            const restoredNote = restoredById.get(note.id);
-            if (restoredNote) Object.assign(note, restoredNote);
-          }
+          const undo = (stored) => (isTrashed(stored) ? null : { archivedAt: previous.get(stored.id) });
+          await patchNoteRecords([...previous.keys()], undo, 'note-lifecycle-changed');
           renderAll();
         },
       });
@@ -3170,20 +3142,11 @@
     if (!selected.length) return;
     return withBusy('bulk-tag', [els.bulkApplyTag], 'Tag update failed.', async () => {
       const t = now();
-      const nextNotes = selected.map((note) => ({
-        ...note,
-        tags: Array.from(new Set([...(note.tags || []), ...tags])),
-        updatedAt: t,
-      }));
-      await bulkPutNoteRecords(nextNotes);
-      const nextById = new Map(nextNotes.map((note) => [note.id, note]));
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
+      const addTags = (stored) => ({ tags: Array.from(new Set([...stored.tags, ...tags])), updatedAt: t });
+      const { written } = await patchNoteRecords(selected.map((note) => note.id), addTags);
       closeDialog(els.bulkTagDialog);
       renderAll();
-      toast('Tag added to ' + selected.length + ' note' + (selected.length === 1 ? '' : 's') + '.');
+      toast('Tag added to ' + written.length + ' note' + (written.length === 1 ? '' : 's') + '.');
     });
   }
 
@@ -4586,17 +4549,26 @@
       await discardCurrentDraft();
     }
     return withBusy('restore-revision', [], 'Revision restore failed.', async () => {
+      // History gets the stored note, which can be newer than this tab's copy.
+      const latestRaw = await DB.get(note.id);
+      if (!latestRaw) {
+        closeDialog(els.historyDialog);
+        return noteDeletedElsewhere(note.id);
+      }
+      const latest = normalizeNote(latestRaw);
       const nextNote = {
-        ...note,
+        ...latest,
         title: rev.title || '',
         body: rev.body || '',
         tags: Array.isArray(rev.tags) ? [...rev.tags] : [],
         pinned: !!rev.pinned,
-        updatedAt: nextUpdatedAt(note),
+        updatedAt: nextUpdatedAt(latest),
         lastDraftAt: null,
       };
-      await storeRevision(note);
-      await putNoteRecord(nextNote);
+      await storeRevision(latest);
+      if (!(await putNoteRecord(nextNote, undefined, latest.updatedAt))) {
+        return toast("This note changed in another tab, so Scratchpad didn't restore the revision. Try again.");
+      }
       await DB.removeDraft(note.id);
       Object.assign(note, nextNote);
       state.editing = false;
@@ -5285,23 +5257,10 @@
     const newTag = normalizeTag(rawNewTag);
     if (!newTag || newTag === oldTag) return;
     return withBusy('rename-tag', [], 'Tag rename failed.', async () => {
-      const changed = [];
-      const nextById = new Map();
-      for (const note of preservedNotes()) {
-        if (!(note.tags || []).includes(oldTag)) continue;
-        const nextNote = {
-          ...note,
-          tags: Array.from(new Set(note.tags.map((tag) => tag === oldTag ? newTag : tag))),
-          updatedAt: now(),
-        };
-        nextById.set(note.id, nextNote);
-        changed.push(putNoteRecord(nextNote));
-      }
-      await Promise.all(changed);
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
+      const rename = (stored) => stored.tags.includes(oldTag)
+        ? { tags: Array.from(new Set(stored.tags.map((tag) => tag === oldTag ? newTag : tag))), updatedAt: now() }
+        : null;
+      await patchNoteRecords(idsTagged(oldTag), rename);
       if (state.tagFilter === oldTag) state.tagFilter = newTag;
       renderAll();
       renderTagManager();
@@ -5318,23 +5277,10 @@
     const tag = state.pendingTagDelete;
     if (!tag) return;
     return withBusy('delete-tag', [els.confirmTagDelete], 'Tag delete failed.', async () => {
-      const changed = [];
-      const nextById = new Map();
-      for (const note of preservedNotes()) {
-        if (!(note.tags || []).includes(tag)) continue;
-        const nextNote = {
-          ...note,
-          tags: note.tags.filter((t) => t !== tag),
-          updatedAt: now(),
-        };
-        nextById.set(note.id, nextNote);
-        changed.push(putNoteRecord(nextNote));
-      }
-      await Promise.all(changed);
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
+      const drop = (stored) => stored.tags.includes(tag)
+        ? { tags: stored.tags.filter((t) => t !== tag), updatedAt: now() }
+        : null;
+      await patchNoteRecords(idsTagged(tag), drop);
       if (state.tagFilter === tag) state.tagFilter = null;
       state.pendingTagDelete = null;
       closeDialog(els.tagDeleteDialog);
@@ -5511,13 +5457,11 @@
       }
       await withBusy('title-save', [els.titleInput], 'Title update failed.', async () => {
         const previousDisplayTitle = deriveTitle(note);
-        const nextNote = { ...note, title: v, updatedAt: now() };
-        await putNoteRecord(nextNote);
-        Object.assign(note, nextNote);
+        if (!(await patchNoteRecord(note.id, () => ({ title: v, updatedAt: now() })))) return;
         state.dirty = false;
         renderSidebar();
         els.dirtyIndicator.hidden = true;
-        await maybeOfferLinkRewrite(previousDisplayTitle, deriveTitle(nextNote), note.id);
+        await maybeOfferLinkRewrite(previousDisplayTitle, deriveTitle(note), note.id);
       });
     });
 
