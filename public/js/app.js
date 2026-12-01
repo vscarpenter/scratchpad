@@ -4425,10 +4425,13 @@
 
   // Exact substring matches rank above fuzzy-only matches so typing a
   // command's name verbatim always puts it first.
+  // A leading > asks for commands only, as it does in the search box.
   function filteredCommandItems() {
-    const q = els.commandPaletteInput.value;
+    const commands = window.ScratchpadCommandBar.commandQuery(els.commandPaletteInput.value);
+    const q = commands === null ? els.commandPaletteInput.value : commands;
     const nq = Search.normalize(q);
     const all = commandDefinitions()
+      .filter((item) => commands === null || window.ScratchpadCommandBar.isCommand(item))
       .filter((item) => Search.matchesLoose([item.label, item.meta, item.keywords].join(' '), q));
     if (!nq) return all.slice(0, 12);
     const exact = [];
@@ -5466,7 +5469,7 @@
     els.bulkToggle.addEventListener('click', toggleBulkMode);
     els.focusExitBtn.addEventListener('click', toggleFocusMode);
     els.focusModeBtn.addEventListener('click', toggleFocusMode);
-    els.commandPaletteBtn.addEventListener('click', openCommandPalette);
+    els.commandPaletteBtn.addEventListener('click', () => openCommandPalette(els.search.value));
     window.ScratchpadCommandBar.attach({ input: els.search, commands: commandDefinitions, matches: Search.matchesLoose });
     els.emptyNewNote.addEventListener('click', createNote);
     els.emptyImportNotes.addEventListener('click', () => els.importFile.click());

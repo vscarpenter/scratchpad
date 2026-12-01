@@ -32,6 +32,16 @@
     return isCommandMode(value) ? '' : value;
   }
 
+  /** The text after a leading >, or null when the value isn't asking for commands. @param {string} value */
+  function commandQuery(value) {
+    return isCommandMode(value) ? value.trimStart().slice(PREFIX.length).trim() : null;
+  }
+
+  /** Commands only: no notes to open and no "search notes for" row. @param {{ id: string }} item */
+  function isCommand(item) {
+    return !item.id.startsWith('note-') && item.id !== 'search-notes';
+  }
+
   /** @param {string} value */
   function wantsPanel(value) {
     return value === '' || isCommandMode(value);
@@ -39,7 +49,7 @@
 
   /** @param {Bar} bar */
   function launchable(bar) {
-    return bar.commands().filter((item) => !item.id.startsWith('note-') && item.id !== 'search-notes');
+    return bar.commands().filter(isCommand);
   }
 
   /** @param {Bar} bar */
@@ -49,7 +59,7 @@
     if (!isCommandMode(value)) {
       return SUGGESTED.map((id) => all.find((item) => item.id === id)).filter((item) => !!item);
     }
-    const query = value.trimStart().slice(PREFIX.length).trim();
+    const query = commandQuery(value);
     if (!query) return all.slice(0, MAX_RESULTS);
     const matched = all.filter((item) => bar.matches(haystack(item), query));
     // Same ranking as the full palette: a verbatim match outranks a fuzzy one.
@@ -202,5 +212,5 @@
 
   /** @type {Window & typeof globalThis & { ScratchpadCommandBar?: { attach: typeof attach, noteQuery: typeof noteQuery } }} */
   const root = window;
-  root.ScratchpadCommandBar = Object.freeze({ attach, noteQuery });
+  root.ScratchpadCommandBar = Object.freeze({ attach, noteQuery, commandQuery, isCommand });
 }

@@ -102,3 +102,30 @@ test.describe('command palette', () => {
     await expect(page.locator('#discard-dialog')).toBeHidden();
   });
 });
+
+// The search box advertises "> for commands", so the palette honors it too.
+test('a leading > in the palette lists commands only', async ({ page }) => {
+  await seedRawNotes(page, [{ id: 'plan', title: 'Quarterly plan', body: 'Goals for the quarter.' }]);
+  await openCommandPalette(page);
+  const labels = page.locator('#command-palette-list .command-palette-label');
+  // Results stop at 12, so the baseline uses a word only the note contains.
+  await page.locator('#command-palette-input').fill('quarterly');
+  await expect(labels.filter({ hasText: 'Quarterly plan' })).toHaveCount(1);
+  await page.locator('#command-palette-input').fill('>quarterly');
+  await expect(labels.filter({ hasText: 'Quarterly plan' })).toHaveCount(0);
+  for (const query of ['>export', '> export']) {
+    await page.locator('#command-palette-input').fill(query);
+    await expect(labels.filter({ hasText: 'Export backup' })).toHaveCount(1);
+    await expect(page.locator('#command-palette-list .command-palette-meta', { hasText: 'Open note' })).toHaveCount(0);
+  }
+});
+
+test("the bar's all-commands button carries what you typed", async ({ page }) => {
+  await seedRawNotes(page, [{ id: 'one', title: 'One', body: 'Body.' }]);
+  await page.locator('#search').fill('>exp');
+  await page.locator('#command-palette-btn').click();
+  await expect(page.locator('#command-palette-input')).toHaveValue('>exp');
+  await expect(
+    page.locator('#command-palette-list .command-palette-label', { hasText: 'Export backup' }),
+  ).toBeVisible();
+});
