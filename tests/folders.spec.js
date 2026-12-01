@@ -68,7 +68,7 @@ test.describe('folder storage', () => {
   test('orphan folderId heals to Notes', async ({ page }) => {
     await seedRawNotes(page, [{ id: 'n-2', title: 'Orphan', body: 'x', folderId: 'gone' }]);
     await page.locator('.note-row', { hasText: 'Orphan' }).click();
-    await expect(page.locator('#note-eyebrow')).toContainText('Notes');
+    await expect(page.locator('#note-eyebrow')).toContainText('Unfiled');
   });
 });
 
@@ -86,7 +86,7 @@ test.describe('folder switcher', () => {
     await expect(folderRow(page, DAILY_NOTES_FOLDER_ID)).toContainText('0');
     await expect(folderRow(page, 'f-work')).toContainText('Work');
     await expect(folderRow(page, 'f-work')).toContainText('1');
-    await expect(folderRow(page, '__notes__')).toContainText('Notes');
+    await expect(folderRow(page, '__notes__')).toContainText('Unfiled');
     await expect(folderRow(page, '__notes__')).toContainText('1');
   });
 
@@ -201,7 +201,7 @@ test.describe('folder capture and management', () => {
     await expect(page.locator('#folder-menu [data-action="delete"]')).toBeHidden();
   });
 
-  test('deleting the current folder returns to Home and keeps its notes in Notes', async ({ page }) => {
+  test('deleting the current folder returns to Home and keeps its notes in Unfiled', async ({ page }) => {
     await seedRawNotes(page, [{ id: 'n-1', title: 'Keep me', body: 'x', folderId: 'f-1' }]);
     await seedFolders(page, [{ id: 'f-1', name: 'Doomed' }]);
     await selectFolder(page, 'f-1');

@@ -750,14 +750,14 @@
   }
 
   // Orphaned folderIds (deleted folder, corrupt import) heal to the virtual
-  // "Notes" folder here rather than via a data migration.
+  // "Unfiled" bucket here rather than via a data migration.
   function noteFolderId(note) {
     return note && note.folderId && folderById(note.folderId) ? note.folderId : null;
   }
 
   function folderDisplayName(folderId) {
     const folder = folderId ? folderById(folderId) : null;
-    return folder ? folder.name : 'Notes';
+    return folder ? folder.name : 'Unfiled';
   }
 
   async function loadFolders() {
@@ -871,7 +871,7 @@
   function folderViewName() {
     if (!state.folderViewId) return 'Folders';
     const folder = folderForView(state.folderViewId);
-    return folder ? folder.name : 'Notes';
+    return folder ? folder.name : 'Unfiled';
   }
 
   function currentNewNoteFolderId() {
@@ -915,7 +915,8 @@
 
   function folderNameError(name, excludeId) {
     if (!name) return 'Folder name is required.';
-    if (name.toLowerCase() === RESERVED_FOLDER_NAME) return '"Notes" is reserved for the built-in folder.';
+    if (name.toLowerCase() === RESERVED_FOLDER_NAME) return '"Notes" is reserved for the list of all notes.';
+    if (name.toLowerCase() === 'unfiled') return '"Unfiled" is reserved for notes outside any folder.';
     if (name.toLowerCase() === DAILY_NOTES_FOLDER_NAME.toLowerCase() && excludeId !== DAILY_NOTES_FOLDER_ID) {
       return '"Daily Notes" is reserved for daily notes.';
     }
@@ -1183,7 +1184,7 @@
       ...sortedFolders()
         .filter((folder) => !isDailyNotesFolder(folder))
         .map((f) => ({ id: f.id, name: f.name, color: f.color })),
-      { id: null, name: 'Notes', color: null },
+      { id: null, name: 'Unfiled', color: null },
     ];
     const buttons = options.map((opt) => {
       const disabled = single !== null && opt.id === currentId;
@@ -1328,7 +1329,8 @@
   }
 
   function currentSearchResults() {
-    const folderNameOf = (note) => folderDisplayName(noteFolderId(note));
+    // Unfiled notes also answer to folder:notes, their name before 2.6.
+    const folderNameOf = (note) => (noteFolderId(note) ? folderDisplayName(noteFolderId(note)) : 'Unfiled notes');
     return Search.searchNotes(tagFilteredNotes(), state.search.trim(), { folderNameOf });
   }
   function filteredNotes() {
@@ -1642,11 +1644,11 @@
 
   function renderFolderScope(children, notes) {
     const folder = folderForView(state.folderViewId);
-    const name = folder ? folder.name : 'Notes';
     const count = notes.length;
+    const noun = count === 1 ? ' note' : ' notes';
     children.push(el('div', {
       class: 'folder-scope-meta',
-      text: count + ' note' + (count === 1 ? '' : 's') + ' in ' + name,
+      text: folder ? count + noun + ' in ' + folder.name : count + ' unfiled' + noun,
     }));
     if (!count) {
       children.push(el('div', {
@@ -1693,7 +1695,7 @@
         color: folder.color,
         folder,
       })),
-      { id: VIRTUAL_FOLDER_KEY, name: 'Notes', color: null, folder: null },
+      { id: VIRTUAL_FOLDER_KEY, name: 'Unfiled', color: null, folder: null },
     ];
     return query ? options.filter((option) => option.name.toLocaleLowerCase().includes(query)) : options;
   }
