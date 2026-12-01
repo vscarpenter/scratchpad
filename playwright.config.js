@@ -27,6 +27,17 @@ module.exports = defineConfig({
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
+    // WebKit reports a Safari user agent, and the one-time Safari notice
+    // waits to be dismissed, so every spec but its own starts past it.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: 'http://127.0.0.1:' + port,
+          localStorage: [{ name: 'scratchpad:safariNoticeShownAt', value: '1' }],
+        },
+      ],
+    },
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

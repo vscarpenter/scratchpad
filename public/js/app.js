@@ -31,6 +31,7 @@
   const LAST_BACKUP_KEY = 'scratchpad:lastBackupAt';
   const BACKUP_SNOOZE_KEY = 'scratchpad:backupReminderSnoozedUntil'; // legacy key, cleared on export
   const STORAGE_ASKED_KEY = 'scratchpad:storageProtectionAskedAt';
+  const SAFARI_NOTICE_KEY = 'scratchpad:safariNoticeShownAt';
   const DAY_MS = 24 * 60 * 60 * 1000;
   const BACKUP_HEALTHY_MS = 7 * DAY_MS;
   const BACKUP_AGING_MS = 30 * DAY_MS;
@@ -2746,6 +2747,7 @@
       state.dirty = false;
       renderAll();
       void askToKeepStorageOnce();
+      showSafariNoticeOnce();
       await maybeOfferLinkRewrite(previousDisplayTitle, deriveTitle(nextNote), nextNote.id);
     });
   }
@@ -3985,6 +3987,22 @@
     } catch (e) {
       console.warn('Scratchpad could not ask to keep its storage.', e);
     }
+  }
+
+  // Safari can delete a site's storage after 7 days without a visit; an
+  // installed web app keeps its own. It also starts empty, so the notice
+  // says to export first. Other browsers on iOS say "Safari" too.
+  function showSafariNoticeOnce() {
+    const ua = navigator.userAgent;
+    const safari = /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|OPiOS|Android/.test(ua);
+    if (!safari || window.matchMedia('(display-mode: standalone)').matches) return;
+    if (readStoredTime(SAFARI_NOTICE_KEY)) return;
+    writeStoredTime(SAFARI_NOTICE_KEY, now());
+    toast(
+      "Safari can clear this site's data after 7 days without a visit. Export a backup now and then. " +
+        'To install Scratchpad, export first, then import the backup in the installed app.',
+      { tone: 'info', persist: true }
+    );
   }
 
   async function requestStorageProtection() {
