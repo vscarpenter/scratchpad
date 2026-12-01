@@ -147,7 +147,8 @@ test.describe('import — validation and conflicts', () => {
   test('round-trips a native backup larger than the generic import limits', async ({ page }) => {
     test.slow();
     await gotoApp(page);
-    const oversizedBody = 'x'.repeat(2 * 1024 * 1024 + 1);
+    // Words, not one 2 MB token: WebKit takes over 30 seconds to lay that out.
+    const oversizedBody = 'word '.repeat(450_000).slice(0, 2 * 1024 * 1024 + 1);
     const oversizedTitle = 'T'.repeat(241);
     const oversizedTags = Array.from({ length: 21 }, (_, index) =>
       index === 20 ? 'tag-' + 'z'.repeat(49) : `tag-${index}`,
