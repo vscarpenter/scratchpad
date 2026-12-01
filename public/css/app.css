@@ -3082,6 +3082,23 @@ body:not(.page-privacy) {
   font-size: 13px;
 }
 
+.history-change,
+.history-change-line {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.history-change {
+  color: var(--text-body);
+}
+
+.history-change-line {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .history-details {
   margin: 8px 0;
 }

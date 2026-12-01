@@ -21,7 +21,7 @@ async function seedHistory(page, note, revisions) {
         tags: Array.isArray(rev.tags) ? rev.tags : [],
         pinned: !!rev.pinned,
         createdAt: base - 10000,
-        updatedAt: base - 5000 - index * 1000,
+        updatedAt: base - (rev.age ?? 5000 + index * 1000),
         savedAt: base - 5000 - index * 1000,
         deletedAt: null,
       });
@@ -134,6 +134,47 @@ test('an oversized comparison falls back to coarse blocks and says so', async ({
   await expect(row.locator('.history-diff-gap')).toHaveCount(0);
   await row.locator('summary', { hasText: 'Preview revision' }).click();
   await expect(row.locator('.history-preview')).toContainText('then 2099');
+});
+
+/** @param {import('@playwright/test').Page} page */
+async function openHistory(page) {
+  await page.locator('#overflow-btn').click();
+  await page.locator('#history-btn').click();
+  return page.locator('#history-list .history-row');
+}
+
+test('each History row says what its version changed from the one before', async ({ page }) => {
+  await seedHistory(page, { title: 'Plan', body: 'Buy oat milk\nBook flights\nPack' }, [
+    { title: 'Plan', body: 'Buy oat milk\nBook flights' },
+    { title: 'Plan', body: 'Buy milk\nCall the bank' },
+    { title: 'Plan', body: 'Buy milk and eggs\nCall the bank' },
+  ]);
+  const rows = await openHistory(page);
+  await expect(rows.locator('.history-change')).toHaveText([
+    '3 words added, 3 removed',
+    '2 words removed',
+    'Oldest version in History.',
+  ]);
+  await expect(rows.locator('.history-change-line')).toHaveText([
+    'First change: Buy oat milk',
+    'First change: Buy milk',
+  ]);
+});
+
+test('a version whose text matches the one before says what did change', async ({ page }) => {
+  await seedHistory(page, { title: 'Meta', body: 'Body.' }, [
+    { title: 'Meta', body: 'Body.', tags: ['new'] },
+    { title: 'Meta', body: 'Body.' },
+  ]);
+  const rows = await openHistory(page);
+  await expect(rows.first().locator('.history-change')).toHaveText('Only tags or pin changed.');
+  await expect(rows.first().locator('.history-change-line')).toHaveCount(0);
+});
+
+test('a History row is dated by when its version was saved, not when it was replaced', async ({ page }) => {
+  await seedHistory(page, { title: 'When', body: 'Now.' }, [{ title: 'When', body: 'Then.', age: 5 * 60 * 1000 }]);
+  const rows = await openHistory(page);
+  await expect(rows.first().locator('.history-meta')).toContainText('5 minutes ago · ');
 });
 
 test('diffLines and diffWords are stable on empty and identical inputs', async ({ page }) => {

@@ -4552,14 +4552,18 @@
       openDialog(els.historyDialog);
       return;
     }
-    const rows = revisions.map((rev) => renderRevisionRow(rev, note));
+    const rows = revisions.map((rev, index) => renderRevisionRow(rev, note, revisions[index + 1]));
     els.historyList.replaceChildren(...rows);
     openDialog(els.historyDialog);
   }
 
-  function renderRevisionRow(rev, note) {
+  function renderRevisionRow(rev, note, previous) {
     const title = el('div', { class: 'history-title', text: deriveTitle(rev) });
-    const meta = el('div', { class: 'history-meta', text: 'Saved ' + formatFullTimestamp(rev.savedAt) });
+    // A version is dated by its own save. savedAt is when a later write replaced it.
+    const when = rev.updatedAt || rev.savedAt;
+    const label = window.ScratchpadHomeDeskView.whenLabel(when, now()) + ' · ' + formatFullTimestamp(when);
+    const meta = el('div', { class: 'history-meta', text: label });
+    const change = window.ScratchpadRevisionDiff.renderChange(rev, previous);
     const unsaved = state.editing && state.dirty;
     const details = window.ScratchpadRevisionDiff.renderDetails(rev, note, { unsaved });
     const restore = el('button', {
@@ -4568,7 +4572,7 @@
       attrs: { type: 'button' },
       on: { click: () => restoreRevision(rev) },
     });
-    return el('div', { class: 'history-row', children: [title, meta, ...details, restore] });
+    return el('div', { class: 'history-row', children: [title, meta, ...change, ...details, restore] });
   }
 
   async function restoreRevision(rev) {
