@@ -1161,10 +1161,17 @@ body:not(.page-privacy) {
   opacity: 0.55;
 }
 
-.note-row.is-pinned .note-row-when {
-  grid-column: 1 / -1;
-  grid-row: auto;
-  margin-top: 2px;
+/* A pinned row keeps its time on the title line, with the pin just before
+   it, so every row scans the same way. Selection mode has its own grid. */
+.note-row.is-pinned:not(.is-bulk),
+.note-row.is-pin-dormant:not(.is-bulk) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.note-row.is-pinned:not(.is-bulk) .note-row-when,
+.note-row.is-pin-dormant:not(.is-bulk) .note-row-when {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .note-row-excerpt {
@@ -5479,6 +5486,12 @@ body:not(.page-privacy) {
   .editor-view:has(#note-outline:not([hidden])) > .editor-card { grid-column: 1; grid-row: 2; }
   .editor-view:has(#note-outline:not([hidden])) > .note-outline { grid-column: 2; grid-row: 2; align-self: stretch; min-height: 0; overflow: auto; padding: 30px 16px 30px 0; }
 }
+/* On a tablet the list column runs 590 to 920px wide, so the month keeps
+   compact cells instead of stretching across it. */
+@media screen and (min-width: 768px) and (max-width: 1099px) {
+  .note-calendar > * { max-width: 380px; }
+}
+
 @media screen and (max-width: 1099px) {
   .home-pane-controls { display: flex; align-items: center; gap: 8px; padding: 12px 24px 0; }
   #focus-mode-btn, .focus-exit-btn { display: none; }

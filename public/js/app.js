@@ -647,26 +647,9 @@
     return text.length > n ? text.slice(0, n - 1) + '…' : text;
   }
 
+  // The first line of prose, read the way the Home desk reads it.
   function noteExcerpt(note) {
-    const title = deriveTitle(note).toLowerCase();
-    const lines = (note.body || '').split(/\r?\n/);
-    for (const raw of lines) {
-      let line = raw.trim();
-      if (!line) continue;
-      line = line
-        .replace(/^#{1,6}\s+/, '')
-        .replace(/^>\s?/, '')
-        .replace(/^[-*+]\s+/, '')
-        .replace(/^\d+\.\s+/, '')
-        .replace(/`([^`]+)`/g, '$1')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/[*_~#]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!line || line.toLowerCase() === title) continue;
-      return truncate(line, 112);
-    }
-    return '';
+    return truncate(window.ScratchpadHomeDeskView.excerptOf(note.body || '', deriveTitle(note)).split('\n')[0], 112);
   }
 
   function highlightedChildren(text, terms) {

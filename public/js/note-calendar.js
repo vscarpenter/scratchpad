@@ -144,15 +144,35 @@
     await api.openDate(focusKey, button);
   }
 
+  // Phones always open collapsed, as the v6 spec says. Wider screens keep
+  // whichever way the calendar was left, and storage can be off.
+  const COLLAPSED_KEY = 'scratchpad:calendarCollapsed';
+  const narrow = () => matchMedia('(max-width: 767px)').matches;
+
+  function startsCollapsed() {
+    if (narrow()) return true;
+    try {
+      return localStorage.getItem(COLLAPSED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
   function toggleBody() {
     body.hidden = !body.hidden;
     toggle.setAttribute('aria-expanded', String(!body.hidden));
+    if (narrow()) return;
+    try {
+      localStorage.setItem(COLLAPSED_KEY, body.hidden ? '1' : '0');
+    } catch (error) {
+      console.warn('Scratchpad could not remember the calendar state.', error);
+    }
   }
 
   /** @param {CalendarApi} dependencies */
   function init(dependencies) {
     api = dependencies;
-    body.hidden = matchMedia('(max-width: 767px)').matches;
+    body.hidden = startsCollapsed();
     toggle.setAttribute('aria-expanded', String(!body.hidden));
     toggle.addEventListener('click', toggleBody);
     document.getElementById('calendar-prev')?.addEventListener('click', () => changeMonth(-1));
