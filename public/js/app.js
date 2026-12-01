@@ -327,6 +327,54 @@
     if (window.ScratchpadLinkedFolder) for (const note of notes) window.ScratchpadLinkedFolder.noteChanged(note);
   }
 
+  // Metadata writes change only their own fields on the stored note
+  // (note-patch.js), so a stale copy here never replaces newer text.
+  async function patchNoteRecords(ids, change, changeType) {
+    const result = await window.ScratchpadNotePatch.patch(ids, change);
+    for (const note of result.written) {
+      if (window.ScratchpadLinkedFolder) window.ScratchpadLinkedFolder.noteChanged(note);
+      broadcastChange({ type: changeType || 'note-changed', noteId: note.id, updatedAt: note.updatedAt });
+      adoptWrittenNote(note);
+    }
+    forgetMissingNotes(result.missing);
+    return result;
+  }
+
+  // Resolves to the written note, or null after saying it was deleted elsewhere.
+  async function patchNoteRecord(id, change, changeType) {
+    const { written, missing } = await patchNoteRecords([id], change, changeType);
+    if (!missing.length) return written[0] || null;
+    renderAll();
+    toast('This note was deleted in another tab.', { tone: 'info' });
+    return null;
+  }
+
+  // Unsaved edits keep the text and version they started from when another
+  // tab replaced that text, so Save and the draft both see the conflict.
+  function adoptWrittenNote(written) {
+    const current = getNote(written.id);
+    if (!current) return;
+    const editingDirty = state.selectedId === written.id && state.editing && state.dirty;
+    const textMoved = current.title !== written.title || current.body !== written.body;
+    if (!editingDirty || !textMoved) return void Object.assign(current, written);
+    Object.assign(current, written, { title: current.title, body: current.body, updatedAt: current.updatedAt });
+    state.externalChanges.add(written.id);
+  }
+
+  function forgetMissingNotes(ids) {
+    for (const id of ids) {
+      if (state.selectedId === id && state.editing && state.dirty) {
+        state.externalChanges.add(id);
+        continue;
+      }
+      state.notes = state.notes.filter((note) => note.id !== id);
+      if (state.selectedId !== id) continue;
+      state.selectedId = null;
+      state.editing = false;
+      state.dirty = false;
+    }
+  }
+
   async function deleteNoteRecord(noteId) {
     await DB.deleteNoteEverywhere(noteId);
     broadcastChange({ type: 'note-deleted', noteId });
@@ -1201,16 +1249,9 @@
         continue;
       }
       if (noteFolderId(note) === folderId) continue;
-      changed.push({ ...note, folderId });
+      changed.push(note.id);
     }
-    if (changed.length) {
-      await bulkPutNoteRecords(changed, 'note-folder-changed');
-      const nextById = new Map(changed.map((note) => [note.id, note]));
-      for (const note of state.notes) {
-        const nextNote = nextById.get(note.id);
-        if (nextNote) Object.assign(note, nextNote);
-      }
-    }
+    if (changed.length) await patchNoteRecords(changed, () => ({ folderId }), 'note-folder-changed');
     state.moveTargetIds = null;
     closeDialog(els.moveNoteDialog);
     if (state.bulkMode) bulkClear();
@@ -2766,9 +2807,7 @@
   }
 
   async function applyArchiveState(note, archivedAt) {
-    const nextNote = { ...note, archivedAt };
-    await putNoteRecord(nextNote, 'note-lifecycle-changed');
-    Object.assign(note, nextNote);
+    if (!(await patchNoteRecord(note.id, () => ({ archivedAt }), 'note-lifecycle-changed'))) return;
     state.view = noteLifecycleView(note);
     state.selectedId = note.id;
     renderAll();
@@ -2812,10 +2851,12 @@
       const stillLive = await revokeSharesForNote(note.id);
       await syncSharedNoteIds();
       const t = now();
-      const nextNote = { ...note, deletedAt: t, updatedAt: t, lastDraftAt: null };
-      await putNoteRecord(nextNote);
+      const trashed = await patchNoteRecord(note.id, () => ({ deletedAt: t, updatedAt: t, lastDraftAt: null }));
+      if (!trashed) return;
       await DB.removeDraft(note.id);
-      Object.assign(note, nextNote);
+      // Any unsaved edits were discarded above, so memory takes the stored text.
+      Object.assign(note, trashed);
+      state.externalChanges.delete(note.id);
       state.editing = false;
       state.dirty = false;
       state.selectedId = null;
@@ -2830,9 +2871,7 @@
     const note = getNote(state.selectedId);
     if (!note || !isTrashed(note)) return;
     return withBusy('restore', [els.restoreBtn], 'Restore failed. The note is still in Trash.', async () => {
-      const nextNote = { ...note, deletedAt: null };
-      await putNoteRecord(nextNote);
-      Object.assign(note, nextNote);
+      if (!(await patchNoteRecord(note.id, () => ({ deletedAt: null })))) return;
       state.view = noteLifecycleView(note);
       state.selectedId = note.id;
       renderAll();
@@ -2880,11 +2919,10 @@
     const note = getNote(typeof id === 'string' ? id : state.selectedId);
     if (!note || isTrashed(note)) return;
     return withBusy('pin', [els.pinToggle], 'Pin update failed.', async () => {
-      const nextNote = { ...note, pinned: !note.pinned, updatedAt: now() };
-      await putNoteRecord(nextNote);
-      Object.assign(note, nextNote);
+      const pinned = !note.pinned;
+      if (!(await patchNoteRecord(note.id, () => ({ pinned, updatedAt: now() })))) return;
       renderAll();
-      toast(note.pinned ? 'Pinned.' : 'Unpinned.');
+      toast(pinned ? 'Pinned.' : 'Unpinned.');
     });
   }
 
@@ -2899,13 +2937,8 @@
     const note = getNote(state.selectedId);
     if (!note || isTrashed(note)) return;
     return withBusy('add-tag', [els.tagAddEmpty, els.tagAddPlus], 'Tag update failed.', async () => {
-      const nextNote = {
-        ...note,
-        tags: Array.from(new Set([...(note.tags || []), ...parts])),
-        updatedAt: now(),
-      };
-      await putNoteRecord(nextNote);
-      Object.assign(note, nextNote);
+      const addTags = (stored) => ({ tags: Array.from(new Set([...stored.tags, ...parts])), updatedAt: now() });
+      if (!(await patchNoteRecord(note.id, addTags))) return;
       els.tagInput.value = '';
       renderAll();
     });
@@ -2915,13 +2948,8 @@
     const note = getNote(state.selectedId);
     if (!note || isTrashed(note)) return;
     return withBusy('remove-tag', [], 'Tag update failed.', async () => {
-      const nextNote = {
-        ...note,
-        tags: (note.tags || []).filter((t) => t !== tag),
-        updatedAt: now(),
-      };
-      await putNoteRecord(nextNote);
-      Object.assign(note, nextNote);
+      const dropTag = (stored) => ({ tags: stored.tags.filter((t) => t !== tag), updatedAt: now() });
+      if (!(await patchNoteRecord(note.id, dropTag))) return;
       renderAll();
     });
   }
@@ -5823,6 +5851,7 @@
       const matches = sortNotes(state.notes.filter((n) => !isTrashed(n) && deriveTitle(n).trim().toLowerCase() === wanted));
       return matches.length ? matches[0].id : null;
     });
+    window.ScratchpadNotePatch.init({ DB, normalize: normalizeNote });
     initCrossTabSync();
     if (window.ScratchpadFind) window.ScratchpadFind.init({ editor: els.editor, onToast: toast });
     window.ScratchpadDrafts.init({ DB, state, els, getNote, isTrashed, now, openDialog, closeDialog, formatFullTimestamp, renderEditor, renderAll, toast,
