@@ -60,6 +60,10 @@ test.describe('accessibility — interactive semantics', () => {
       const outlined = s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0;
       return outlined || s.boxShadow !== 'none';
     };
+    // Fields fade their ring in and out, so a read taken mid-fade can match
+    // the next one. Each read waits for the field's transitions to finish.
+    /** @param {import('@playwright/test').Locator} field */
+    const settled = (field) => field.evaluate((el) => Promise.allSettled(el.getAnimations().map((a) => a.finished)));
 
     // Edit hands the body focus on a timer; let it land before measuring, or
     // the resting read can happen with focus already back in the field.
@@ -69,9 +73,11 @@ test.describe('accessibility — interactive semantics', () => {
       const field = page.locator(id);
       await field.blur();
       await expect(field).not.toBeFocused();
+      await settled(field);
       const resting = await field.evaluate(focusStyle);
       await field.focus();
       await expect(field).toBeFocused();
+      await settled(field);
       expect(await field.evaluate(focusStyle), id + ' focus must change its appearance').not.toBe(resting);
       expect(await field.evaluate(hasIndicator), id + ' needs an outline or ring').toBe(true);
     }
