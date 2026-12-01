@@ -1,39 +1,43 @@
-# Roadmap Phase 0: fast and binding CI (2026-12-01)
+# Roadmap Phase 1: close the data-loss paths (2026-12-01)
 
-Tier: Standard. Config in two files plus docs, easy to revert, and
-`tasks/roadmap.md` is the plan. Vinny took every recommendation in the
-roadmap's Decisions section and asked to start Phase 0.
+Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
+`tasks/spec.md`, waiting for design approval). Branch:
+`fix/data-loss-paths`. Ships as a 5.0.x patch through `/release-prep`.
 
-- [x] 0.4 Installed the browser builds Playwright 1.62.1 pins (Chromium 1234,
-      Firefox 1538, WebKit 2336). All three were missing.
-- [x] 0.3 UTC and en-US for every test, with Node's `TZ` pinned to match
-      (9ae42bc).
-- [x] 0.1 Parallel browser jobs with two workers, WebKit in two shards,
-      superseded PR runs cancelled, docs-only changes skip the browser jobs,
-      reports upload on failure, and one `Quality gate` job (6ca7bc8).
-- [ ] 0.1 follow-up: read the first real run's job times. The target is
-      under 15 minutes for the slowest job.
-- [ ] 0.2 Ruleset, after the CI branch merges (decision 2).
+- [x] 1.4 Every single-record write resolves on commit (90619b3).
+- [x] 1.2, 1.3, and the rest of 1.4: `drafts.js` writes at least every 2 s,
+      flushes on page hide, warns before leaving unsaved edits, offers any
+      draft that differs, flags a stale one for Save's conflict check, and
+      marks failed draft writes and full storage (94d75b5).
+- [ ] 1.1 Metadata writes through one read-patch-write transaction. Spec
+      written (92b66d3); build after Vinny approves the design.
+- [ ] 1.5 Import replace snapshots each overwritten note.
+- [ ] 1.6 Persistent storage after the first save, Safari notice, and only
+      JSON or encrypted exports count as a backup.
+- [ ] 1.7 Load notes before housekeeping, isolate each housekeeping step,
+      and reset the connection on `db.onclose`.
+- [ ] 1.8 Sanitizer hardening and a hostile-content test.
+- [ ] At the end of Phase 1, lower the `app.js` ceiling in
+      `config/structure-baseline.json` to its new size.
 
 ## Resuming From Here
 
-- Done: 0.1, 0.3, and 0.4 on branch `ci/fast-binding-checks`, four commits
-  ahead of main. `bun run verify` passes. With `CI=1`, all three browsers
-  pass locally; WebKit had 10 tests pass only on retry, all layout or timing
-  (roadmap 4.6).
-- Next: Vinny runs `gh auth login -h github.com` (the stored token is
-  invalid), then push the branch and open the PR with his go-ahead. When
-  the `Quality gate` check is green and the PR merges, update ruleset
-  20856241 (`main-protection`): read it with
-  `gh api repos/vscarpenter/scratchpad/rulesets/20856241`, keep its
-  conditions, and PUT rules for deletion, non_fast_forward, pull_request
-  (0 approvals), and required_status_checks (`Quality gate`, integration
-  15368, not strict), with bypass actor RepositoryRole 5 in
-  `pull_request` mode. Then Phase 1.
-- Blockers: `gh` is logged out. `actionlint` couldn't run here, so the
-  first CI run is the workflow's real check.
-- Assumptions: two workers per job fits a four-core runner; the WebKit
-  split comes from scaling local times onto the last CI run.
+- Done: Phase 0 merged as #48 (a97e4d9) and ruleset 20856241 now requires a
+  PR and the `Quality gate` check on `main`, with admin bypass only
+  through a PR. #48 merged before its browser jobs finished and turned
+  `main` red: the iPhone 13 specs launch WebKit from every project, and
+  each job now installed only its own browser. The fix is committed on
+  `ci/phone-specs-need-webkit` (382b4de), not pushed. Phase 1 items 1.2,
+  1.3, and 1.4 are committed on `fix/data-loss-paths`, not pushed. With
+  `CI=1`, all three browsers pass locally.
+- Next: with Vinny's go-ahead, push the CI fix and open its PR, then rebase
+  `fix/data-loss-paths` on main once it merges. After design approval,
+  build 1.1 from `tasks/spec.md`, then 1.7, 1.5, 1.8, and 1.6.
+- Blockers: 1.1 waits on design approval. Pushes wait on Vinny.
+- Assumptions: #48's full runs took 8.4 min (Chromium), 12.2 min (Firefox),
+  and 8.2 min (WebKit 2/2), all under the 15-minute target. WebKit 1/2
+  never ran its tests: an Ubuntu mirror refused connections during the
+  package install, so the next green run confirms that shard's time.
 
 # Colorize pass: Indigo marks where you are (2026-11-12)
 
