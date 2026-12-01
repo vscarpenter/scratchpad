@@ -5828,16 +5828,27 @@
     window.ScratchpadNavigation.init({ navigate: navigateWorkspace, read: () => ({ view: state.view, folderId: state.folderViewId, pinned: state.pinnedOnly,
       home: HomeDesk.holds(), folders: sortedFolders() }) });
     bindEvents();
+    // Housekeeping runs before the load so the notes render once, already
+    // tidy. None of it is worth hiding the notes over, so each step fails alone.
+    await startupStep('empty expired Trash', purgeExpiredTrash);
+    await startupStep('prune expired shares', () => DB.pruneExpiredShares(now()));
+    await startupStep('read shared notes', syncSharedNoteIds);
     try {
-      await purgeExpiredTrash();
-      await DB.pruneExpiredShares(now());
-      await syncSharedNoteIds();
       await loadAll();
-      await handleActionParam();
-      registerServiceWorker();
     } catch (e) {
       console.error('Failed to load notes', e);
       toast('Scratchpad could not open its local database. Your browser may be blocking storage.', { tone: 'error', persist: true });
+      return;
+    }
+    await startupStep('run the requested action', handleActionParam);
+    registerServiceWorker();
+  }
+
+  async function startupStep(label, step) {
+    try {
+      await step();
+    } catch (e) {
+      console.warn('Startup step failed: ' + label, e);
     }
   }
 

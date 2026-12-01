@@ -51,6 +51,10 @@
           db.close();
           dbPromise = null;
         };
+        // The browser can close a failing connection itself. Reopen on the next call.
+        db.onclose = () => {
+          dbPromise = null;
+        };
         if (settled) {
           // Late success after onblocked already rejected: nobody holds this
           // promise anymore, so just release the connection.
