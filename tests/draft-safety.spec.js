@@ -137,6 +137,24 @@ test.describe('drafts come back whenever they differ', () => {
   });
 });
 
+// Typing into a restored draft writes it again. It must keep the version it
+// was written from, or a reload would offer it as current and Save would
+// replace the newer note without asking.
+test('a restored stale draft stays in conflict after more typing and a reload', async ({ page }) => {
+  await openNoteWithDraft(page, KEPT_NOTE, DRAFT_BEHIND_A_PIN);
+  await page.locator('#restore-draft').click();
+  await expect(page.locator('#draft-dialog')).not.toHaveAttribute('open', '');
+  await expect(page.locator('#note-editor')).toHaveValue('Long unsaved draft.');
+  await page.locator('#note-editor').pressSequentially('More. ');
+  await expect.poll(async () => (await currentDraft(page))?.body).toContain('More.');
+  page.on('dialog', (dialog) => dialog.accept());
+  await page.reload();
+  await expect(page.locator('#draft-dialog-copy')).toContainText('changed since then');
+  await page.locator('#restore-draft').click();
+  await page.locator('#save-btn').click();
+  await expect(page.locator('#save-conflict-dialog')).toBeVisible();
+});
+
 test.describe('failed writes say so', () => {
   /** @param {import('@playwright/test').Page} page @param {string} method @param {string} errorName */
   function failWrites(page, method, errorName) {

@@ -45,6 +45,12 @@
   let pendingSince = 0;
   let atRisk = false;
   let guarded = false;
+  // A restored draft that predates the saved note keeps the version it was
+  // written from, so every later write of it stays stale until Save settles
+  // the conflict. A draft from before base versions gets 0, which no saved
+  // version matches.
+  /** @type {Map<string, number>} */
+  const restoredBases = new Map();
 
   /** @returns {Deps} */
   function api() {
@@ -64,7 +70,7 @@
       title: els.titleInput.value.trim(),
       body: els.editor.value,
       updatedAt: now(),
-      baseUpdatedAt: note.updatedAt,
+      baseUpdatedAt: baseFor(note, state),
     };
     try {
       await DB.putDraft(draft);
@@ -73,6 +79,12 @@
       console.warn('Draft persistence failed', error);
       showRisk(error);
     }
+  }
+
+  /** @param {Note} note @param {any} state */
+  function baseFor(note, state) {
+    if (!state.externalChanges.has(note.id)) restoredBases.delete(note.id);
+    return restoredBases.get(note.id) ?? note.updatedAt;
   }
 
   /** @param {unknown} error */
@@ -209,7 +221,10 @@
     state.editing = true;
     state.dirty = true;
     // Save's conflict check then asks before these edits replace the newer note.
-    if (stale) state.externalChanges.add(note.id);
+    if (stale) {
+      state.externalChanges.add(note.id);
+      restoredBases.set(note.id, typeof draft.baseUpdatedAt === 'number' ? draft.baseUpdatedAt : 0);
+    }
     renderEditor();
     els.titleInput.value = draft.title || '';
     els.editor.value = draft.body || '';
