@@ -14,16 +14,23 @@ starts the phase at its ceiling.
       `blank-note.js` makes the record and deletes it if it's still blank
       and unsaved, and the linked folder removes its file. `app.js` gives
       back 11 lines.
-- [ ] 2.9 Each History entry says what changed.
-- [ ] 2.11 Settings: the linked-folder dot, "Erase local data" on one
-      line, and one note count.
-- [ ] 2.10 Copy pass on the Welcome note, guide, and About.
+- [x] 2.9 Each History entry says what changed: words added and removed
+      against the next older version, the first changed line, and a relative
+      time from the version's own save (8adde2e).
+- [x] 2.11 Settings: a gray dot when unlinked, "Erase local data" on one
+      line, and one note count in Settings and the backup menu (8a2da18).
+- [x] 2.10 Copy pass on the Welcome note, guide, and About (e512c33), and
+      the guide's em dashes (2aabf50). The About mockup moved into the
+      spec. 2.2 must also fix the guide's "Edit button (or saving) switches
+      between them" once Cmd+S keeps you in the editor.
 - [ ] 2.4 Backup chip in the layout flow, neutral until there's writing,
       and an Export button that exports.
 - [ ] 2.8 Footer out of the app shell.
 - [ ] 2.12 One scrolling format toolbar row on phones.
 - [ ] 2.2 Focus stays with the writer (decision 3).
-- [ ] Spec for 2.1, 2.5, 2.6, and 2.7, then Vinny's design approval.
+- [ ] Spec for 2.1, 2.5, 2.6, 2.7, and the About mockup, drafted in
+      `tasks/spec.md`. Waiting on Vinny's design approval and his pick of
+      list-header layout A or B.
 
 # Roadmap Phase 1: close the data-loss paths (2026-12-01)
 
