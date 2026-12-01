@@ -1,7 +1,7 @@
 # Roadmap Phase 1: close the data-loss paths (2026-12-01)
 
 Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
-`tasks/spec.md`, waiting for design approval). Branch:
+`tasks/spec.md`, approved by Vinny on 2026-12-01). Branch:
 `fix/data-loss-paths`. Ships as a 5.0.x patch through `/release-prep`.
 
 - [x] 1.4 Every single-record write resolves on commit (90619b3).
@@ -9,35 +9,41 @@ Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
       flushes on page hide, warns before leaving unsaved edits, offers any
       draft that differs, flags a stale one for Save's conflict check, and
       marks failed draft writes and full storage (94d75b5).
-- [ ] 1.1 Metadata writes through one read-patch-write transaction. Spec
-      written (92b66d3); build after Vinny approves the design.
-- [ ] 1.5 Import replace snapshots each overwritten note.
-- [ ] 1.6 Persistent storage after the first save, Safari notice, and only
-      JSON or encrypted exports count as a backup.
-- [ ] 1.7 Load notes before housekeeping, isolate each housekeeping step,
-      and reset the connection on `db.onclose`.
-- [ ] 1.8 Sanitizer hardening and a hostile-content test.
+- [x] 1.1 Metadata writes through one read-patch-write transaction in
+      `note-patch.js` (spec 92b66d3; build 028ec29 and 229ceca).
+- [x] 1.7 Each housekeeping step fails on its own, and a closed connection
+      reopens on the next call (4d6d1a3). Housekeeping still runs before the
+      load; see the ledger for why.
+- [x] 1.5 Import replace snapshots each overwritten note (653b74d).
+- [x] 1.8 Sanitizer hardening and a hostile-content test (0666e38).
+- [x] 1.6 Persistent storage after the first save, and only JSON or
+      encrypted exports count as a backup (f5d7cfd).
+- [ ] 1.6 Safari notice: waits on Vinny's answer to the proposal in the
+      ledger. An installed web app starts with no notes, so the copy has to
+      say to export first.
 - [ ] At the end of Phase 1, lower the `app.js` ceiling in
-      `config/structure-baseline.json` to its new size.
+      `config/structure-baseline.json` to its new size, and the legacy
+      long-function count to 98.
 
 ## Resuming From Here
 
-- Done: Phase 0 merged as #48 (a97e4d9) and ruleset 20856241 now requires a
-  PR and the `Quality gate` check on `main`, with admin bypass only
-  through a PR. #48 merged before its browser jobs finished and turned
-  `main` red: the iPhone 13 specs launch WebKit from every project, and
-  each job now installed only its own browser. The fix is committed on
-  `ci/phone-specs-need-webkit` (382b4de), not pushed. Phase 1 items 1.2,
-  1.3, and 1.4 are committed on `fix/data-loss-paths`, not pushed. With
-  `CI=1`, all three browsers pass locally.
-- Next: with Vinny's go-ahead, push the CI fix and open its PR, then rebase
-  `fix/data-loss-paths` on main once it merges. After design approval,
-  build 1.1 from `tasks/spec.md`, then 1.7, 1.5, 1.8, and 1.6.
-- Blockers: 1.1 waits on design approval. Pushes wait on Vinny.
-- Assumptions: #48's full runs took 8.4 min (Chromium), 12.2 min (Firefox),
-  and 8.2 min (WebKit 2/2), all under the 15-minute target. WebKit 1/2
-  never ran its tests: an Ubuntu mirror refused connections during the
-  package install, so the next green run confirms that shard's time.
+- Done: Phase 0 merged as #48. Phase 1 items 1.1 to 1.8 are committed on
+  `fix/data-loss-paths`, not pushed, except the Safari notice. With 1.6
+  built, all three browsers pass with `CI=1`: Chromium 745, Firefox 731,
+  WebKit 711 (2 flaky in `data-erasure.spec.js`, both passing on retry;
+  neither saves a note).
+- PR #49 (`ci/phone-specs-need-webkit`, 382b4de) is pushed and still red.
+  Two more commits sit in the scratch worktree, not pushed: e1bcf9a pins
+  the runners to `ubuntu-24.04`, because Ubuntu 26.04 mirrors keep
+  dropping Playwright's font packages, and fe1da6e makes the 2 MB import
+  fixture word-broken, because WebKit takes over 36 s to lay out one 2 MB
+  token.
+- Next: the Safari notice, if Vinny approves it, then the ceiling ratchet. With Vinny's
+  go-ahead, push e1bcf9a and fe1da6e to #49; once #49 merges, rebase this
+  branch on main, push it, and open the Phase 1 PR.
+- Blockers: pushes wait on Vinny. The Safari notice waits on his answer.
+- Assumptions: `persist()` runs fire-and-forget after Save, so a browser
+  prompt (Firefox shows one) never holds up the save.
 
 # Colorize pass: Indigo marks where you are (2026-11-12)
 
