@@ -1,8 +1,7 @@
 # Roadmap Phase 2: the writing loop (2026-12-01)
 
-Branch: `feat/writing-loop`, stacked on `fix/data-loss-paths` because both
-change `app.js` heavily. Once #50 merges, rebase with
-`git rebase --onto main fix/data-loss-paths`.
+Branch: `feat/writing-loop`. It was stacked on `fix/data-loss-paths` because
+both change `app.js` heavily, and it was rebased onto `main` once #50 merged.
 
 Tiers: Standard for 2.2, 2.3, 2.4, 2.8, 2.9, 2.10, 2.11, and 2.12, built
 test-first. Non-trivial for 2.1, 2.5, 2.6, and 2.7, which reshape the v6
@@ -16,35 +15,35 @@ starts the phase at its ceiling.
       back 11 lines.
 - [x] 2.9 Each History entry says what changed: words added and removed
       against the next older version, the first changed line, and a relative
-      time from the version's own save (8adde2e).
+      time from the version's own save (c53213b).
 - [x] 2.11 Settings: a gray dot when unlinked, "Erase local data" on one
-      line, and one note count in Settings and the backup menu (8a2da18).
-- [x] 2.10 Copy pass on the Welcome note, guide, and About (e512c33), and
-      the guide's em dashes (2aabf50). The About mockup moved into the
+      line, and one note count in Settings and the backup menu (af6b78c).
+- [x] 2.10 Copy pass on the Welcome note, guide, and About (31ab0e4), and
+      the guide's em dashes (47c78e8). The About mockup moved into the
       spec, and 2.2 rewrote the guide's Edit and Save sentence.
 - [x] 2.7 Arrow keys and j/k move through the note list, which is one Tab
-      stop, and list tag chips left the tab order (8009e3c).
+      stop, and list tag chips left the tab order (79880b8).
 - [x] 2.5 More notes fit: plain previews, the time on every title line, a
-      remembered calendar, and a narrower calendar on tablets (66bd31f).
-- [x] 2.6 "Unfiled" names notes outside any folder (108ef55), the palette
-      reads a leading > (955885b), and wide screens keep one list header
-      row (7fe9196). Desktop view switches now start a fresh search.
-- [x] 2.1 The field grows with its text and the stage scrolls (5a9e5b9),
-      Edit starts where you were reading (52a7cee), and the focus ring
-      clears the text (2a5afb4).
-- [x] About mockup redrawn from v5 to v6 (f53b8bc).
+      remembered calendar, and a narrower calendar on tablets (b8c05ff).
+- [x] 2.6 "Unfiled" names notes outside any folder (2be16eb), the palette
+      reads a leading > (2694c12), and wide screens keep one list header
+      row (df2fe8f). Desktop view switches now start a fresh search.
+- [x] 2.1 The field grows with its text and the stage scrolls (da26163),
+      Edit starts where you were reading (5a75b70), and the focus ring
+      clears the text (35fa755).
+- [x] About mockup redrawn from v5 to v6 (13b3402).
 - [x] 2.4 The backup chip stays gray ("No backup yet") until a note has
       been written in, then "Never backed up" gets an Export now button.
       Settings' Last backup row exports too, and a phone test pins the chip
-      below the list (a7f4a13). The row-height test it broke measures its
-      own line now (ce434d8).
+      below the list (a941780). The row-height test it broke measures its
+      own line now (a0c3703).
 - [x] 2.8 The site links and version moved from the shell footer into the
-      About dialog, so the shell fills the window (73467ef).
-- [x] 2.12 One scrolling format row on phones (8e2ebf5).
+      About dialog, so the shell fills the window (a097365).
+- [x] 2.12 One scrolling format row on phones (7431e9c).
 - [x] 2.2 Cmd+S saves in place; Esc, Cmd+E, and Save finish. Focus moves to
       the note when its control hides, and today's note opens ready to type
-      unless a set-aside draft waits (fc66a93). A clean editor now takes
-      another tab's save, which the longer clean window exposed (abcfaa9).
+      unless a set-aside draft waits (3799671). A clean editor now takes
+      another tab's save, which the longer clean window exposed (84c84a3).
 - [x] Spec for 2.1, 2.5, 2.6, 2.7, and the About mockup, in
       `tasks/spec.md`. Vinny approved it on 2026-12-01 and chose list-header
       layout A.
@@ -100,12 +99,12 @@ Follow-ups for later phases:
 
 ## Resuming From Here
 
-- Done: Phase 1 is PR #50 (`fix/data-loss-paths`), pushed, green, and
-  waiting on Vinny's merge. Phase 2 is built and committed on
-  `feat/writing-loop`, stacked on it, and not pushed.
-- Next: once #50 merges, `git rebase --onto main fix/data-loss-paths` on
-  `feat/writing-loop`, then push and open the Phase 2 PR with Vinny's
-  go-ahead. `/release-prep` stays Vinny's call.
+- Done: Phase 1 merged as #50 (43d2b83). Phase 2's 28 commits are rebased
+  onto `main` on `feat/writing-loop` and not pushed. The rebase picked up
+  #50's last two fixes (d1f2021 and 83b9a8e), which Phase 2 was built
+  without, and the full suites ran again on the result.
+- Next: with Vinny's go-ahead, push `feat/writing-loop` and open the
+  Phase 2 PR. `/release-prep` stays Vinny's call.
 - Blockers: pushing `feat/writing-loop` waits on Vinny.
 - Assumptions: 2.2 reads decision 3 as Esc and Cmd+E both leaving edit
   mode, with the discard prompt when there are unsaved edits, while the
