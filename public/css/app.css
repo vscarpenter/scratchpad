@@ -1921,7 +1921,10 @@ body:not(.page-privacy) {
   color: var(--text-body);
 }
 .note-editor:focus { outline: 0; box-shadow: none; }
-.note-editor:focus-visible { box-shadow: 0 0 0 3px var(--accent-focus-ring); }
+/* The ring sits 10px outside the field, so the text column doesn't move
+   between reading and editing. The card's side padding (40, 32, and 24px
+   by width) leaves room for it. The forced-colors rule below still wins. */
+.note-editor:focus-visible { outline: 3px solid var(--accent-focus-ring); outline-offset: 10px; }
 
 /* Edit mode: the textarea gains the inset glass writing surface. */
 .editor-card.is-editing .note-editor {
@@ -1945,11 +1948,6 @@ body:not(.page-privacy) {
   .editor-card.is-editing .note-editor {
     padding-top: 16px;
   }
-}
-/* The inset surface keeps its shadow; focus adds the ring outside it. */
-.editor-card.is-editing .note-editor:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--textarea-inset-shadow), 0 0 0 3px var(--accent-focus-ring);
 }
 
 /* ---------- Empty editor canvas (#7) ---------- */
