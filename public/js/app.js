@@ -2640,22 +2640,35 @@
     state.mobileView = 'editor';
     renderAll();
     focusMobilePane();
+    HomeDesk.focusOpenNote();
     await maybePromptDraftForSelected();
   }
 
-  function enterEditMode() {
+  function enterEditMode(anchor) {
     const note = getNote(state.selectedId);
     if (!note || isTrashed(note) || state.editing) return;
-    // Edit starts where you were reading, so read the place before the render hides it.
-    window.ScratchpadPlace.anchorNext(window.ScratchpadReadingAnchor.capture(els.rendered, els.editorCard, note.body || ''));
+    // Edit starts where you were reading (read before the render hides it), unless the caller names a place.
+    window.ScratchpadPlace.anchorNext(anchor || window.ScratchpadReadingAnchor.capture(els.rendered, els.editorCard, note.body || ''));
     state.editing = true;
     state.dirty = false;
     renderEditor();
     window.ScratchpadFind.editorFocus(els.editor);
   }
 
-  async function saveCurrent() {
+  // Esc and Cmd+E finish editing, asking first before unsaved edits go.
+  async function leaveEditMode() {
+    if (state.dirty && !(await confirmDiscard())) return;
+    if (state.dirty) await discardCurrentDraft();
+    state.editing = false;
+    state.dirty = false;
+    renderEditor();
+    HomeDesk.focusOpenNote();
+  }
+
+  // Cmd+S passes stay and saves in place; the Save button finishes (decision 3).
+  async function saveCurrent(options) {
     if (!state.editing) return;
+    const stay = !!(options && options.stay === true);
     const note = getNote(state.selectedId);
     if (!note || isTrashed(note)) return;
     return withBusy('save', [els.saveBtn], 'Save failed. Your unsaved edits are still open.', async () => {
@@ -2726,9 +2739,10 @@
       const index = state.notes.findIndex((item) => item.id === note.id);
       if (index >= 0) state.notes[index] = nextNote;
       state.externalChanges.delete(note.id);
-      state.editing = false;
+      state.editing = stay;
       state.dirty = false;
       renderAll();
+      if (!stay) HomeDesk.focusOpenNote();
       void askToKeepStorageOnce();
       showSafariNoticeOnce();
       await maybeOfferLinkRewrite(previousDisplayTitle, deriveTitle(nextNote), nextNote.id);
@@ -3652,8 +3666,14 @@
     });
   }
 
+  // Today's note opens ready to type, with the caret after its last character. A draft set aside
+  // at the prompt keeps the note in view, because the next keystroke would replace that draft.
   async function openTodayNote() {
-    return openDailyNote(todayKey(), els.todayNote);
+    const note = await openDailyNote(todayKey(), els.todayNote);
+    if (!note || state.selectedId !== note.id || (await DB.getDraft(note.id))) return note;
+    const end = (getNote(note.id).body || '').length;
+    enterEditMode({ caret: end, end, offset: 0, atTop: false });
+    return note;
   }
 
   // -------- Monthly review --------
@@ -4417,6 +4437,7 @@
     state.dirty = false;
     state.mobileView = 'editor';
     renderAll();
+    HomeDesk.focusOpenNote();
     await maybePromptDraftForSelected();
   }
 
@@ -5499,7 +5520,7 @@
 
     els.pinToggle.addEventListener('click', togglePin);
 
-    els.editBtn.addEventListener('click', enterEditMode);
+    els.editBtn.addEventListener('click', () => enterEditMode());
     els.saveBtn.addEventListener('click', saveCurrent);
     els.historyBtn.addEventListener('click', openHistoryDialog);
 
@@ -5724,7 +5745,7 @@
     if (meta && (e.key === 's' || e.key === 'S')) {
       if (state.editing) {
         e.preventDefault();
-        saveCurrent();
+        saveCurrent({ stay: true });
       }
       return;
     }
@@ -5738,7 +5759,8 @@
     if (meta && !e.shiftKey && (e.key === 'e' || e.key === 'E')) {
       if (document.querySelector('dialog[open]')) return;
       e.preventDefault();
-      enterEditMode();
+      if (state.editing) leaveEditMode();
+      else enterEditMode();
       return;
     }
 
@@ -5792,19 +5814,7 @@
       }
       if (state.editing) {
         e.preventDefault();
-        if (state.dirty) {
-          confirmDiscard().then(async (ok) => {
-            if (ok) {
-              await discardCurrentDraft();
-              state.editing = false;
-              state.dirty = false;
-              renderEditor();
-            }
-          });
-        } else {
-          state.editing = false;
-          renderEditor();
-        }
+        leaveEditMode();
       }
     }
   }

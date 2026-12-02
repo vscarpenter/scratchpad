@@ -271,8 +271,9 @@ test('quick capture from Home updates the today tile', async ({ page }) => {
   await expect(desk(page)).toBeVisible();
   await expect(page.locator('#home-desk-today-meta')).toHaveText(/^\d+ words so far$/);
   await page.locator('#home-desk-today').click();
-  await expect(page.locator('#note-rendered')).toContainText('call the bank');
-  await expect(page.locator('#note-title-display')).toBeFocused();
+  // Today's note opens ready to type at the end.
+  await expect(page.locator('#note-editor')).toHaveValue(/call the bank/);
+  await expect(page.locator('#note-editor')).toBeFocused();
 });
 
 test('the template tile opens the palette filtered to templates', async ({ page }) => {

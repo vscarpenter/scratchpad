@@ -126,15 +126,18 @@
     if (target instanceof HTMLElement) target.focus();
   }
 
-  /** The clicked control is gone or hidden once a note opens, so focus lands on the note itself, unless a
-   *  dialog (a draft prompt) or the editor already holds it. Firefox can leave focus on a hidden button. */
+  /** Opening a note or leaving edit can hide or replace the control that held focus, so focus lands on
+   *  the note itself. Focus still on something visible stays: a dialog (a draft prompt), the editor, or a
+   *  list row. Firefox can leave focus on a hidden button, and Safari hands a clicked button or link's
+   *  focus to the main region, which counts as lost too. preventScroll keeps the reading place. */
   function focusOpenNote() {
     const active = document.activeElement;
-    if (active && active !== document.body && active.closest('dialog[open], #editor-view')) return;
+    const lost = !active || active === document.body || active.tagName === 'MAIN' || !active.getClientRects().length;
+    if (!lost) return;
     for (const id of ['note-title-display', 'note-title-input', 'edit-btn']) {
       const target = document.getElementById(id);
       if (target && target.offsetParent !== null) {
-        target.focus();
+        target.focus({ preventScroll: true });
         return;
       }
     }
@@ -263,5 +266,5 @@
     open = false;
   }
 
-  root.ScratchpadHomeDesk = Object.freeze({ init, holds, show, goHome, commands, leave });
+  root.ScratchpadHomeDesk = Object.freeze({ init, holds, show, goHome, commands, leave, focusOpenNote });
 }
