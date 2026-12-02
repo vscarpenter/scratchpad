@@ -16,7 +16,10 @@ slowest search 3,555 ms, list re-render 1,140 ms, save 1,291 ms.
 - [x] 3.4 The list rows and the calendar's day labels format dates with
       formatters made once. A count test failed first, at 78 calls for 40
       rows. After: re-render 600 ms, cold load 817 ms, open 820 ms.
-- [ ] 3.5 Trash purge through the `deletedAt` index.
+- [x] 3.5 Startup reads every note once. The Trash purge reads only
+      expired notes through the `deletedAt` index, and one `putAll` in
+      `db.js` replaces three copies of the bulk writer to pay for it. A
+      count test failed first. After: cold load 707 ms.
 - [ ] 3.6 `defer` on every script tag.
 - [ ] 3.3 No forced layout after the list rebuild. The evidence moved:
       2.7's `ListKeys.settle()` now forces it first, through

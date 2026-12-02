@@ -2354,12 +2354,12 @@
   }
 
   // -------- State mutations --------
-  // Tombstoned notes expire after TRASH_RETENTION_MS; the deletedAt stamp
-  // already records when trashing happened, so purge is a startup filter.
+  // Tombstoned notes expire after TRASH_RETENTION_MS. The deletedAt index finds
+  // them at startup without reading every note, which loadAll does next.
   async function purgeExpiredTrash() {
     const cutoff = now() - TRASH_RETENTION_MS;
-    const all = (await DB.getAll()).map(normalizeNote);
-    const expired = all.filter((n) => Number.isFinite(n.deletedAt) && n.deletedAt < cutoff);
+    const trashed = (await DB.getTrashedBefore(cutoff)).map(normalizeNote);
+    const expired = trashed.filter((n) => Number.isFinite(n.deletedAt) && n.deletedAt < cutoff);
     for (const note of expired) await deleteNoteRecord(note.id);
     return expired.length;
   }

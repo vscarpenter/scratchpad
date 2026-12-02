@@ -152,12 +152,20 @@
     return write(STORES.notes, (store) => store.clear());
   }
 
-  async function bulkPut(notes) {
+  // One transaction per batch, so a failed import or restore writes none of it.
+  async function putAll(storeName, rows) {
     const db = await open();
-    const t = db.transaction(STORES.notes, 'readwrite');
-    const store = t.objectStore(STORES.notes);
-    for (const note of notes) store.put(note);
+    const t = db.transaction(storeName, 'readwrite');
+    const store = t.objectStore(storeName);
+    for (const row of rows) store.put(row);
     return transactionDone(t);
+  }
+  const bulkPut = (notes) => putAll(STORES.notes, notes);
+
+  // Notes with no deletedAt stay out of its index, so this reads only Trash, not every note.
+  async function getTrashedBefore(cutoff) {
+    const store = await tx(STORES.notes, 'readonly');
+    return reqToPromise(store.index('deletedAt').getAll(IDBKeyRange.upperBound(cutoff, true)));
   }
 
   async function getDraft(noteId) {
@@ -191,13 +199,7 @@
     return write(STORES.folders, (store) => store.delete(id));
   }
 
-  async function bulkPutFolders(folders) {
-    const db = await open();
-    const t = db.transaction(STORES.folders, 'readwrite');
-    const store = t.objectStore(STORES.folders);
-    for (const folder of folders) store.put(folder);
-    return transactionDone(t);
-  }
+  const bulkPutFolders = (folders) => putAll(STORES.folders, folders);
 
   async function getRevisions(noteId) {
     const store = await tx(STORES.revisions, 'readonly');
@@ -227,13 +229,7 @@
     return reqToPromise(store.getAll());
   }
 
-  async function bulkPutRevisions(revisions) {
-    const db = await open();
-    const t = db.transaction(STORES.revisions, 'readwrite');
-    const store = t.objectStore(STORES.revisions);
-    for (const revision of revisions) store.put(revision);
-    return transactionDone(t);
-  }
+  const bulkPutRevisions = (revisions) => putAll(STORES.revisions, revisions);
 
   async function importRecords(notes, revisions, revisionLimit, folders, attachments) {
     folders = Array.isArray(folders) ? folders : [];
@@ -381,6 +377,7 @@
 
   window.ScratchpadDB = {
     getAll,
+    getTrashedBefore,
     get,
     put,
     putIfUnchanged,

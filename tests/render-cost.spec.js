@@ -6,7 +6,7 @@ const { seedRawNotes } = require('./helpers');
 // than timed, so they can't flake. Timings live in scripts/bench-scale.mjs.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    window.__counts = { searches: 0, dates: 0 };
+    window.__counts = { searches: 0, dates: 0, noteReads: 0 };
     let search;
     // app.js keeps its own reference to the module, so wrap it as it's defined.
     Object.defineProperty(window, 'ScratchpadSearch', {
@@ -22,6 +22,20 @@ test.beforeEach(async ({ page }) => {
         };
       },
     });
+    let db;
+    Object.defineProperty(window, 'ScratchpadDB', {
+      configurable: true,
+      get: () => db,
+      set(api) {
+        db = {
+          ...api,
+          getAll: (...args) => {
+            window.__counts.noteReads += 1;
+            return api.getAll(...args);
+          },
+        };
+      },
+    });
     const toLocaleDateString = Date.prototype.toLocaleDateString;
     Date.prototype.toLocaleDateString = function (...args) {
       window.__counts.dates += 1;
@@ -33,7 +47,7 @@ test.beforeEach(async ({ page }) => {
 async function seed(page, notes) {
   await seedRawNotes(page, notes);
   await page.evaluate(() => {
-    window.__counts = { searches: 0, dates: 0 };
+    window.__counts = { searches: 0, dates: 0, noteReads: 0 };
   });
 }
 
@@ -69,4 +83,12 @@ test('a list render builds no date formatter per row', async ({ page }) => {
   await page.locator('.note-row[data-id="old-0"] .note-row-open').click();
   await expect(page.locator('#note-title-display')).toHaveText('Old 0');
   expect((await counts(page)).dates).toBeLessThan(10);
+});
+
+// Startup read every note twice: once to empty expired Trash, once to load.
+test('startup reads every note once', async ({ page }) => {
+  await seed(page, PAIR);
+  await page.reload();
+  await expect(page.locator('.note-row')).toHaveCount(2);
+  expect((await counts(page)).noteReads).toBe(1);
 });
