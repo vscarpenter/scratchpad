@@ -2644,6 +2644,8 @@
   function enterEditMode() {
     const note = getNote(state.selectedId);
     if (!note || isTrashed(note) || state.editing) return;
+    // Edit starts where you were reading, so read the place before the render hides it.
+    window.ScratchpadPlace.anchorNext(window.ScratchpadReadingAnchor.capture(els.rendered, els.editorCard, note.body || ''));
     state.editing = true;
     state.dirty = false;
     renderEditor();

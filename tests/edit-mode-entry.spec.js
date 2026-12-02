@@ -13,9 +13,10 @@ test.describe('entering edit mode', () => {
     const editor = page.locator('#note-editor');
     await expect(editor).toBeVisible();
     await expect(editor).toBeFocused();
+    // The card scrolls in edit mode; the field grows with its text.
     const position = await editor.evaluate((el) => ({
       start: /** @type {HTMLTextAreaElement} */ (el).selectionStart,
-      scrollTop: el.scrollTop,
+      scrollTop: /** @type {HTMLElement} */ (document.querySelector('.editor-card')).scrollTop,
     }));
     expect(position).toEqual({ start: 0, scrollTop: 0 });
   });

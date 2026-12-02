@@ -7,12 +7,17 @@
   const MAX_NOTES = 200;
 
   /** @typedef {{ read: number | null, edit: number | null, caret: number | null, at: number }} Place */
-  /** @typedef {Window & typeof globalThis & { ScratchpadPlace?: { hold(id: string | null): void, restore(id: string, editing: boolean, freshEntry: boolean): void } }} PlaceWindow */
+  /** @typedef {{ caret: number, end: number, offset: number, atTop: boolean }} Anchor */
+  /** @typedef {{ caretPosition(field: HTMLTextAreaElement, caret: number): { top: number }, cover(): number }} Fit */
+  /** @typedef {{ hold(id: string | null): void, restore(id: string, editing: boolean, freshEntry: boolean): void, anchorNext(anchor: Anchor | null): void }} PlaceApi */
+  /** @typedef {Window & typeof globalThis & { ScratchpadPlace?: PlaceApi, ScratchpadEditorFit?: Fit }} PlaceWindow */
 
   /** @type {PlaceWindow} */
   const root = window;
   /** @type {string | null} */
   let heldId = null;
+  /** Where the reading view was when Edit was pressed; the next restore uses it once. @type {Anchor | null} */
+  let pendingAnchor = null;
   let suspended = false;
   let epoch = 0;
 
@@ -194,11 +199,29 @@
     window.setTimeout(unlock, 400);
   }
 
-  /** @param {HTMLTextAreaElement} editor @param {Element} scroller @param {Place | null} place */
-  function applyEdit(editor, scroller, place) {
-    const caret = place && finite(place.caret) ? place.caret : 0;
-    const top = place && finite(place.edit) ? place.edit : 0;
-    const saved = !!(place && (finite(place.edit) || finite(place.caret)));
+  /**
+   * Where the caret and the stage start in edit mode. From the reading view,
+   * that's the text you were reading, unless the caret saved from your last
+   * edit is on screen, which is more precise. Otherwise it's the saved place.
+   * @param {HTMLTextAreaElement} editor @param {Place | null} place @param {Anchor | null} anchor
+   */
+  function editTarget(editor, place, anchor) {
+    const saved = place && finite(place.caret) ? place.caret : null;
+    const fit = root.ScratchpadEditorFit;
+    if (!anchor || !fit) {
+      const top = place && finite(place.edit) ? place.edit : 0;
+      return { caret: saved === null ? 0 : saved, top, defend: !!(place && (finite(place.edit) || saved !== null)) };
+    }
+    const onScreen = saved !== null && saved >= anchor.caret && saved <= anchor.end;
+    // Put the line where it sat on screen, clear of the format pill.
+    const line = fit.caretPosition(editor, anchor.caret).top;
+    const top = anchor.atTop ? 0 : Math.max(0, line - Math.max(anchor.offset, fit.cover()));
+    return { caret: onScreen && saved !== null ? saved : anchor.caret, top, defend: top > 0 };
+  }
+
+  /** @param {HTMLTextAreaElement} editor @param {Element} scroller @param {{ caret: number, top: number, defend: boolean }} target */
+  function applyEdit(editor, scroller, target) {
+    const { caret, top, defend } = target;
     pinCaret(editor, caret);
     pinScroll(scroller, top);
     editor.addEventListener(
@@ -206,7 +229,7 @@
       () => {
         pinCaret(editor, caret);
         pinScroll(scroller, top);
-        if (saved) defendScroll(editor, scroller, top);
+        if (defend) defendScroll(editor, scroller, top);
       },
       { once: true },
     );
@@ -243,9 +266,16 @@
     const place = placeFor(id);
     const scroller = card();
     const editor = field();
-    if (editing && editor && scroller && freshEntry) applyEdit(editor, scroller, place);
+    const anchor = pendingAnchor;
+    pendingAnchor = null;
+    if (editing && editor && scroller && freshEntry) applyEdit(editor, scroller, editTarget(editor, place, anchor));
     else if (!editing && scroller) applyRead(scroller, place);
     releaseSoon();
+  }
+
+  /** @param {Anchor | null} anchor where Edit was pressed, for the restore that enters edit */
+  function anchorNext(anchor) {
+    pendingAnchor = anchor;
   }
 
   function boot() {
@@ -256,5 +286,5 @@
   }
 
   boot();
-  root.ScratchpadPlace = Object.freeze({ hold, restore });
+  root.ScratchpadPlace = Object.freeze({ hold, restore, anchorNext });
 }

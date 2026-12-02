@@ -6,7 +6,7 @@
 'use strict';
 {
   /** @typedef {{ block?: 'nearest' | 'start' }} RevealOptions */
-  /** @typedef {{ fit(): void, revealCaret(options?: RevealOptions): void, caretPosition(field: HTMLTextAreaElement, caret: number): { top: number, left: number } }} EditorFitApi */
+  /** @typedef {{ fit(): void, revealCaret(options?: RevealOptions): void, caretPosition(field: HTMLTextAreaElement, caret: number): { top: number, left: number }, cover(): number }} EditorFitApi */
 
   // What the mirror copies so its text wraps exactly like the field's.
   const MIRRORED = [
@@ -128,5 +128,11 @@
   init();
   /** @type {Window & typeof globalThis & { ScratchpadEditorFit?: EditorFitApi }} */
   const root = window;
-  root.ScratchpadEditorFit = Object.freeze({ fit, revealCaret, caretPosition });
+  /** The strip a floating tool covers at the top of the stage. */
+  const cover = () => {
+    const scroller = card();
+    return scroller ? coveredTop(scroller) : 0;
+  };
+
+  root.ScratchpadEditorFit = Object.freeze({ fit, revealCaret, caretPosition, cover });
 }
