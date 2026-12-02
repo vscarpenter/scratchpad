@@ -98,7 +98,9 @@ test('command bar: blurring the field closes the panel', async ({ page }) => {
   await expect(page.locator('#search')).toHaveAttribute('aria-expanded', 'false');
 });
 
+// The view menu is a phone control; wider screens switch views from the navigation.
 test('view menu: switches views and names the current one', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await seedRawNotes(page, [{ id: 'view-one', title: 'View note', body: 'Body.' }]);
   const trigger = page.locator('#view-menu-btn');
   await expect(page.locator('#view-menu-label')).toHaveText('Notes');
@@ -120,6 +122,7 @@ test('view menu: switches views and names the current one', async ({ page }) => 
 });
 
 test('view menu: opens from the keyboard and closes on Escape', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await seedRawNotes(page, [{ id: 'view-two', title: 'View note', body: 'Body.' }]);
   await page.locator('#view-menu-btn').focus();
   await page.keyboard.press('Enter');

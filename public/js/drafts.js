@@ -34,7 +34,7 @@
    * }} Deps
    */
   /** @typedef {{ init(deps: Deps): void, begin(): Promise<void>, schedule(): void, discardCurrent(): Promise<void>, offerForSelected(): Promise<void> }} DraftsApi */
-  /** @typedef {Window & typeof globalThis & { ScratchpadDrafts?: DraftsApi }} DraftsWindow */
+  /** @typedef {Window & typeof globalThis & { ScratchpadDrafts?: DraftsApi, ScratchpadEditorFit?: { fit(): void } }} DraftsWindow */
 
   /** @type {DraftsWindow} */
   const root = window;
@@ -228,6 +228,7 @@
     renderEditor();
     els.titleInput.value = draft.title || '';
     els.editor.value = draft.body || '';
+    if (root.ScratchpadEditorFit) root.ScratchpadEditorFit.fit();
     els.dirtyIndicator.hidden = false;
     guard();
     focusEditor();

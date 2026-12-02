@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { gotoApp, seedRawNotes } = require('./helpers');
 
 test.describe('documented keyboard shortcuts', () => {
-  test('creates and saves a note with Control+N and Control+S', async ({ page }) => {
+  test('creates a note with Control+N, saves with Control+S, and finishes with Escape', async ({ page }) => {
     await gotoApp(page);
 
     await page.keyboard.press('Control+N');
@@ -11,6 +11,10 @@ test.describe('documented keyboard shortcuts', () => {
     await page.locator('#note-title-input').fill('Keyboard note');
     await page.locator('#note-editor').fill('Saved from the keyboard.');
     await page.keyboard.press('Control+S');
+    // Control+S saves in place; Escape finishes.
+    await expect(page.locator('#dirty-indicator')).toBeHidden();
+    await expect(page.locator('#note-editor')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await expect(page.locator('#save-btn')).toBeHidden();
     await expect(page.locator('#note-title-display')).toHaveText('Keyboard note');
@@ -52,8 +56,10 @@ test.describe('documented keyboard shortcuts', () => {
     await page.locator('#search').fill('Filtered');
     await expect(page.locator('.note-row')).toHaveCount(1);
 
-    await page.locator('.note-row[data-id="shortcut-filtered"]')
-      .getByRole('button', { name: 'Filter notes by tag focus' }).click();
+    await page
+      .locator('.note-row[data-id="shortcut-filtered"]')
+      .getByRole('button', { name: 'Filter notes by tag focus' })
+      .click();
     await page.locator('#search').focus();
     await page.keyboard.press('Escape');
     await expect(page.locator('#search')).toHaveValue('');
@@ -66,9 +72,7 @@ test.describe('documented keyboard shortcuts', () => {
   });
 
   test('Escape exits clean edits and confirms before discarding dirty edits', async ({ page }) => {
-    await seedRawNotes(page, [
-      { id: 'escape-note', title: 'Escape note', body: 'Saved body.' },
-    ]);
+    await seedRawNotes(page, [{ id: 'escape-note', title: 'Escape note', body: 'Saved body.' }]);
 
     await page.locator('#edit-btn').click();
     await page.keyboard.press('Escape');

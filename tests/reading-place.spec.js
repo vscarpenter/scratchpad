@@ -76,13 +76,59 @@ test('a reload opens the note where you left it', async ({ page }) => {
   await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBeGreaterThan(400);
 });
 
+// Scrolls the reading view so the paragraph that starts with label is the
+// first one whose top shows (the one before it is cut off just above the
+// stage), and returns where its top landed.
+/** @param {import('@playwright/test').Page} page @param {string} label */
+function readAt(page, label) {
+  return page.locator('.editor-card').evaluate((card, prefix) => {
+    const blocks = Array.from(card.querySelectorAll('#note-rendered > *'));
+    const block = blocks.find((node) => (node.textContent || '').startsWith(prefix));
+    if (!block) throw new Error('no block for ' + prefix);
+    const before = /** @type {Element} */ (block.previousElementSibling);
+    card.scrollTop += before.getBoundingClientRect().top - card.getBoundingClientRect().top + 10;
+    return block.getBoundingClientRect().top;
+  }, label + ' ');
+}
+
+/** @param {import('@playwright/test').Page} page */
+function caretAt(page) {
+  return page.locator('#note-editor').evaluate((el) => /** @type {HTMLTextAreaElement} */ (el).selectionStart);
+}
+
+// Where the caret's line sits on screen in edit mode. Every paragraph in LONG
+// is one short line, so the line's index times the line height places it.
+/** @param {import('@playwright/test').Page} page */
+function caretLineTop(page) {
+  return page.locator('#note-editor').evaluate((el) => {
+    const field = /** @type {HTMLTextAreaElement} */ (el);
+    const style = getComputedStyle(field);
+    const line = field.value.slice(0, field.selectionStart).split('\n').length - 1;
+    return field.getBoundingClientRect().top + parseFloat(style.paddingTop) + line * parseFloat(style.lineHeight);
+  });
+}
+
+/** @param {import('@playwright/test').Page} page @param {number} offset */
+async function saveCaretAt(page, offset) {
+  await page.locator('#edit-btn').click();
+  await rememberEditPlace(page, offset);
+  await page.locator('#save-btn').click();
+  await expect(page.locator('#save-btn')).toBeHidden();
+}
+
+// The card scrolls in both modes; the field grows with its text.
+/** @param {import('@playwright/test').Page} page */
+function cardScroll(page) {
+  return page.locator('.editor-card').evaluate((el) => el.scrollTop);
+}
+
 async function rememberEditPlace(page, offset) {
   const editor = page.locator('#note-editor');
   await editor.evaluate((el, pos) => {
     const field = /** @type {HTMLTextAreaElement} */ (el);
     field.focus();
     field.setSelectionRange(pos, pos);
-    field.scrollTop = 150;
+    /** @type {HTMLElement} */ (document.querySelector('.editor-card')).scrollTop = 150;
   }, offset);
   // Firefox scrolls a focused caret into view on a later frame. Put the
   // scroll back after that, which is the position a reader can actually keep.
@@ -92,10 +138,9 @@ async function rememberEditPlace(page, offset) {
         requestAnimationFrame(() => requestAnimationFrame(resolve));
       }),
   );
-  await editor.evaluate((el) => {
-    const field = /** @type {HTMLTextAreaElement} */ (el);
-    field.scrollTop = 150;
-    field.dispatchEvent(new Event('scroll'));
+  await page.locator('.editor-card').evaluate((el) => {
+    el.scrollTop = 150;
+    el.dispatchEvent(new Event('scroll'));
     document.dispatchEvent(new Event('selectionchange'));
   });
   return editor;
@@ -106,8 +151,8 @@ test('editing remembers the caret and the edit scroll', async ({ page }) => {
   await page.locator('#edit-btn').click();
   const offset = LONG.indexOf('Paragraph 40');
   const editor = await rememberEditPlace(page, offset);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeLessThan(220);
+  await expect.poll(() => cardScroll(page)).toBeGreaterThan(100);
+  await expect.poll(() => cardScroll(page)).toBeLessThan(220);
   await page.locator('#save-btn').click();
   await expect(page.locator('#save-btn')).toBeHidden();
   await openNote(page, 'short');
@@ -115,26 +160,52 @@ test('editing remembers the caret and the edit scroll', async ({ page }) => {
   await page.locator('#note-editor').evaluate((el) => {
     const field = /** @type {HTMLTextAreaElement} */ (el);
     field.setSelectionRange(0, 0);
-    field.scrollTop = 0;
+    /** @type {HTMLElement} */ (document.querySelector('.editor-card')).scrollTop = 0;
   });
   await page.locator('#save-btn').click();
   await openNote(page, 'long');
+  // The saved caret comes back when its paragraph is on screen.
+  await readAt(page, 'Paragraph 40');
   await page.locator('#edit-btn').click();
-  await expect.poll(() => editor.evaluate((el) => /** @type {HTMLTextAreaElement} */ (el).selectionStart)).toBe(offset);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeLessThan(220);
+  await expect.poll(() => caretAt(page)).toBe(offset);
 });
 
-test('the first edit still starts at the top', async ({ page }) => {
+test('Edit starts at the paragraph you were reading', async ({ page }) => {
   await seedPair(page);
-  await page.locator('.editor-card').evaluate((el) => {
-    el.scrollTop = 600;
-  });
-  await expect.poll(() => storedRead(page, 'long')).toBeGreaterThan(400);
+  // A caret saved far off screen doesn't pull the editor away from the page.
+  await saveCaretAt(page, LONG.indexOf('Paragraph 5 '));
+  const sat = await readAt(page, 'Paragraph 40');
   await page.locator('#edit-btn').click();
-  const editor = page.locator('#note-editor');
-  await expect.poll(() => editor.evaluate((el) => /** @type {HTMLTextAreaElement} */ (el).selectionStart)).toBe(0);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect.poll(() => caretAt(page)).toBe(LONG.indexOf('Paragraph 40 '));
+  const line = await page.locator('#note-editor').evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect(Math.abs((await caretLineTop(page)) - sat)).toBeLessThanOrEqual(line);
+});
+
+test('the saved caret wins when it is on screen', async ({ page }) => {
+  await seedPair(page);
+  const saved = LONG.indexOf('Paragraph 42 ') + 4;
+  await saveCaretAt(page, saved);
+  await readAt(page, 'Paragraph 40');
+  await page.locator('#edit-btn').click();
+  await expect.poll(() => caretAt(page)).toBe(saved);
+});
+
+test('raw HTML falls back to the proportional anchor', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // DOMPurify drops the script, so the rendered blocks no longer match the Markdown's.
+  const body = '<script>ignored()</script>\n\n' + LONG;
+  await seedRawNotes(page, [{ id: 'html', title: 'Raw HTML', body }]);
+  await openNote(page, 'html');
+  const fraction = await page.locator('.editor-card').evaluate((card) => {
+    card.scrollTop = (card.scrollHeight - card.clientHeight) / 2;
+    return card.scrollTop / (card.scrollHeight - card.clientHeight);
+  });
+  await page.locator('#edit-btn').click();
+  await expect(page.locator('#note-editor')).toBeVisible();
+  const caret = await caretAt(page);
+  const line = body.slice(0, caret).split('\n').length - 1;
+  expect(caret === 0 || body[caret - 1] === '\n').toBe(true);
+  expect(Math.abs(line / (body.split('\n').length - 1) - fraction)).toBeLessThan(0.02);
 });
 
 test('the place stays out of the note record', async ({ page }) => {

@@ -202,6 +202,8 @@
     importFile: $('import-file'),
     backupChip: $('backup-chip'),
     backupChipLabel: $('backup-chip-label'),
+    backupExportNow: $('backup-export-now'),
+    settingsExportBtn: $('settings-export-btn'),
     backupMenu: $('backup-menu'),
     backupMenuMeta: $('backup-menu-meta'),
     diagnosticActiveNotes: $('diagnostic-active-notes'),
@@ -647,26 +649,9 @@
     return text.length > n ? text.slice(0, n - 1) + '…' : text;
   }
 
+  // The first line of prose, read the way the Home desk reads it.
   function noteExcerpt(note) {
-    const title = deriveTitle(note).toLowerCase();
-    const lines = (note.body || '').split(/\r?\n/);
-    for (const raw of lines) {
-      let line = raw.trim();
-      if (!line) continue;
-      line = line
-        .replace(/^#{1,6}\s+/, '')
-        .replace(/^>\s?/, '')
-        .replace(/^[-*+]\s+/, '')
-        .replace(/^\d+\.\s+/, '')
-        .replace(/`([^`]+)`/g, '$1')
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-        .replace(/[*_~#]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (!line || line.toLowerCase() === title) continue;
-      return truncate(line, 112);
-    }
-    return '';
+    return truncate(window.ScratchpadHomeDeskView.excerptOf(note.body || '', deriveTitle(note)).split('\n')[0], 112);
   }
 
   function highlightedChildren(text, terms) {
@@ -767,14 +752,14 @@
   }
 
   // Orphaned folderIds (deleted folder, corrupt import) heal to the virtual
-  // "Notes" folder here rather than via a data migration.
+  // "Unfiled" bucket here rather than via a data migration.
   function noteFolderId(note) {
     return note && note.folderId && folderById(note.folderId) ? note.folderId : null;
   }
 
   function folderDisplayName(folderId) {
     const folder = folderId ? folderById(folderId) : null;
-    return folder ? folder.name : 'Notes';
+    return folder ? folder.name : 'Unfiled';
   }
 
   async function loadFolders() {
@@ -888,7 +873,7 @@
   function folderViewName() {
     if (!state.folderViewId) return 'Folders';
     const folder = folderForView(state.folderViewId);
-    return folder ? folder.name : 'Notes';
+    return folder ? folder.name : 'Unfiled';
   }
 
   function currentNewNoteFolderId() {
@@ -932,7 +917,8 @@
 
   function folderNameError(name, excludeId) {
     if (!name) return 'Folder name is required.';
-    if (name.toLowerCase() === RESERVED_FOLDER_NAME) return '"Notes" is reserved for the built-in folder.';
+    if (name.toLowerCase() === RESERVED_FOLDER_NAME) return '"Notes" is reserved for the list of all notes.';
+    if (name.toLowerCase() === 'unfiled') return '"Unfiled" is reserved for notes outside any folder.';
     if (name.toLowerCase() === DAILY_NOTES_FOLDER_NAME.toLowerCase() && excludeId !== DAILY_NOTES_FOLDER_ID) {
       return '"Daily Notes" is reserved for daily notes.';
     }
@@ -1200,7 +1186,7 @@
       ...sortedFolders()
         .filter((folder) => !isDailyNotesFolder(folder))
         .map((f) => ({ id: f.id, name: f.name, color: f.color })),
-      { id: null, name: 'Notes', color: null },
+      { id: null, name: 'Unfiled', color: null },
     ];
     const buttons = options.map((opt) => {
       const disabled = single !== null && opt.id === currentId;
@@ -1345,7 +1331,8 @@
   }
 
   function currentSearchResults() {
-    const folderNameOf = (note) => folderDisplayName(noteFolderId(note));
+    // Unfiled notes also answer to folder:notes, their name before 2.6.
+    const folderNameOf = (note) => (noteFolderId(note) ? folderDisplayName(noteFolderId(note)) : 'Unfiled notes');
     return Search.searchNotes(tagFilteredNotes(), state.search.trim(), { folderNameOf });
   }
   function filteredNotes() {
@@ -1365,12 +1352,16 @@
     if (!els.folderNavigation) return;
     const showNavigation = state.view !== 'trash';
     els.folderNavigation.hidden = !showNavigation;
+    // Wide screens move the switcher into the title row, where Trash shows a plain title instead.
+    els.folderSwitcherBtn.parentElement.hidden = !showNavigation;
+    document.querySelector('.list-title-trash').hidden = showNavigation;
     els.newFolderMenuBtn.hidden = state.view === 'archive';
     normalizeFolderView();
     const atHome = !state.folderViewId;
     els.homeView.classList.toggle('is-active', atHome);
     els.homeView.setAttribute('aria-pressed', atHome ? 'true' : 'false');
     els.folderSwitcherLabel.textContent = folderViewName();
+    if (!state.folderViewId && window.ScratchpadListHead.isWide()) els.folderSwitcherLabel.textContent = els.viewMenuLabel.textContent;
     els.folderSwitcherBtn.classList.toggle('is-active', !atHome);
     els.folderSwitcherBtn.setAttribute('aria-pressed', atHome ? 'false' : 'true');
     els.folderSwitcherNew.hidden = state.view === 'archive';
@@ -1470,6 +1461,7 @@
     }
     // Pass the same header node back in so its listeners and els refs survive.
     els.noteList.replaceChildren(els.listHeader, ...children);
+    window.ScratchpadListKeys.settle();
     renderViewSwitch();
     renderBulkToggle();
     updateSearchPresentation(searchStatus);
@@ -1658,11 +1650,11 @@
 
   function renderFolderScope(children, notes) {
     const folder = folderForView(state.folderViewId);
-    const name = folder ? folder.name : 'Notes';
     const count = notes.length;
+    const noun = count === 1 ? ' note' : ' notes';
     children.push(el('div', {
       class: 'folder-scope-meta',
-      text: count + ' note' + (count === 1 ? '' : 's') + ' in ' + name,
+      text: folder ? count + noun + ' in ' + folder.name : count + ' unfiled' + noun,
     }));
     if (!count) {
       children.push(el('div', {
@@ -1709,7 +1701,7 @@
         color: folder.color,
         folder,
       })),
-      { id: VIRTUAL_FOLDER_KEY, name: 'Notes', color: null, folder: null },
+      { id: VIRTUAL_FOLDER_KEY, name: 'Unfiled', color: null, folder: null },
     ];
     return query ? options.filter((option) => option.name.toLocaleLowerCase().includes(query)) : options;
   }
@@ -2149,7 +2141,7 @@
     }
     lastRenderedNoteId = note.id;
     const preserveDraftInputs = state.editing && state.dirty && !trashed;
-    if (!preserveDraftInputs && document.activeElement !== els.titleInput) {
+    if (!preserveDraftInputs && els.titleInput.value !== (note.title || '')) {
       els.titleInput.value = note.title || '';
     }
     els.titleInput.placeholder = deriveTitle({ ...note, title: '' }) || 'Untitled note';
@@ -2193,9 +2185,13 @@
     if (state.editing && !trashed) {
       els.editor.hidden = false;
       els.rendered.hidden = true;
-      if (!preserveDraftInputs && document.activeElement !== els.editor) {
+      // A clean editor follows the stored note even while focused: another tab or the linked folder may have rewritten it.
+      if (!preserveDraftInputs && els.editor.value !== (note.body || '')) {
+        const caret = els.editor.selectionStart;
         els.editor.value = note.body || '';
+        if (document.activeElement === els.editor) els.editor.setSelectionRange(caret, caret);
       }
+      window.ScratchpadEditorFit.fit();
       els.editBtn.hidden = true;
       els.saveBtn.hidden = false;
     } else {
@@ -2506,6 +2502,7 @@
 
   function renderAll() {
     ensureSelectionForView();
+    window.ScratchpadBlankNote.settle();
     renderSidebar();
     renderActiveFilter();
     updateNoteCount();
@@ -2558,25 +2555,12 @@
       if (!ok) return;
       await discardCurrentDraft();
     }
-    const t = now();
     const requestedFolderId = typeof folderId === 'string' ? folderId : currentNewNoteFolderId();
     const targetFolderId =
       requestedFolderId && !isDailyNotesFolder(requestedFolderId) && folderById(requestedFolderId)
         ? requestedFolderId
         : null;
-    const note = {
-      id: uuid(),
-      title: '',
-      body: '',
-      tags: [],
-      pinned: false,
-      folderId: targetFolderId,
-      createdAt: t,
-      updatedAt: t,
-      archivedAt: null,
-      deletedAt: null,
-      lastDraftAt: null,
-    };
+    const note = window.ScratchpadBlankNote.create(targetFolderId);
     return withBusy('create-note', [els.newNote, els.emptyNewNote], 'Could not create a new note.', async () => {
       await putNoteRecord(note);
       state.view = 'active';
@@ -2659,20 +2643,35 @@
     state.mobileView = 'editor';
     renderAll();
     focusMobilePane();
+    HomeDesk.focusOpenNote();
     await maybePromptDraftForSelected();
   }
 
-  function enterEditMode() {
+  function enterEditMode(anchor) {
     const note = getNote(state.selectedId);
     if (!note || isTrashed(note) || state.editing) return;
+    // Edit starts where you were reading (read before the render hides it), unless the caller names a place.
+    window.ScratchpadPlace.anchorNext(anchor || window.ScratchpadReadingAnchor.capture(els.rendered, els.editorCard, note.body || ''));
     state.editing = true;
     state.dirty = false;
     renderEditor();
     window.ScratchpadFind.editorFocus(els.editor);
   }
 
-  async function saveCurrent() {
+  // Esc and Cmd+E finish editing, asking first before unsaved edits go.
+  async function leaveEditMode() {
+    if (state.dirty && !(await confirmDiscard())) return;
+    if (state.dirty) await discardCurrentDraft();
+    state.editing = false;
+    state.dirty = false;
+    renderEditor();
+    HomeDesk.focusOpenNote();
+  }
+
+  // Cmd+S passes stay and saves in place; the Save button finishes (decision 3).
+  async function saveCurrent(options) {
     if (!state.editing) return;
+    const stay = !!(options && options.stay === true);
     const note = getNote(state.selectedId);
     if (!note || isTrashed(note)) return;
     return withBusy('save', [els.saveBtn], 'Save failed. Your unsaved edits are still open.', async () => {
@@ -2743,9 +2742,10 @@
       const index = state.notes.findIndex((item) => item.id === note.id);
       if (index >= 0) state.notes[index] = nextNote;
       state.externalChanges.delete(note.id);
-      state.editing = false;
+      state.editing = stay;
       state.dirty = false;
       renderAll();
+      if (!stay) HomeDesk.focusOpenNote();
       void askToKeepStorageOnce();
       showSafariNoticeOnce();
       await maybeOfferLinkRewrite(previousDisplayTitle, deriveTitle(nextNote), nextNote.id);
@@ -3438,30 +3438,6 @@
     })).slice(0, 8);
   }
 
-  function caretPixelPosition(textarea, caret) {
-    const mirror = el('div');
-    const style = window.getComputedStyle(textarea);
-    for (const prop of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing',
-      'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth',
-      'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing', 'whiteSpace',
-      'overflowWrap', 'tabSize']) {
-      mirror.style[prop] = style[prop];
-    }
-    mirror.style.position = 'absolute';
-    mirror.style.visibility = 'hidden';
-    mirror.style.whiteSpace = 'pre-wrap';
-    mirror.style.overflowWrap = 'break-word';
-    mirror.style.width = textarea.clientWidth + 'px';
-    mirror.textContent = textarea.value.slice(0, caret);
-    const marker = el('span', { text: '​' });
-    mirror.appendChild(marker);
-    textarea.parentElement.appendChild(mirror);
-    const top = marker.offsetTop - textarea.scrollTop;
-    const left = marker.offsetLeft;
-    mirror.remove();
-    return { top: textarea.offsetTop + top, left: textarea.offsetLeft + left };
-  }
-
   function closeWikilinkSuggest() {
     wikilinkSuggestState.open = false;
     els.wikilinkSuggest.hidden = true;
@@ -3505,7 +3481,7 @@
     wikilinkSuggestState.start = found.start;
     wikilinkSuggestState.index = 0;
     wikilinkSuggestState.items = wikilinkSuggestions(found.query);
-    const pos = caretPixelPosition(els.editor, caret);
+    const pos = window.ScratchpadEditorFit.caretPosition(els.editor, caret);
     els.wikilinkSuggest.style.top = (pos.top + 24) + 'px';
     els.wikilinkSuggest.style.left = Math.max(0, Math.min(pos.left, els.editor.clientWidth - 200)) + 'px';
     renderWikilinkSuggest();
@@ -3693,8 +3669,14 @@
     });
   }
 
+  // Today's note opens ready to type, with the caret after its last character. A draft set aside
+  // at the prompt keeps the note in view, because the next keystroke would replace that draft.
   async function openTodayNote() {
-    return openDailyNote(todayKey(), els.todayNote);
+    const note = await openDailyNote(todayKey(), els.todayNote);
+    if (!note || state.selectedId !== note.id || (await DB.getDraft(note.id))) return note;
+    const end = (getNote(note.id).body || '').length;
+    enterEditMode({ caret: end, end, offset: 0, atTop: false });
+    return note;
   }
 
   // -------- Monthly review --------
@@ -3903,12 +3885,16 @@
     return days + ' days ago';
   }
 
+  // Seeded notes arrive untouched, and a save moves updatedAt past createdAt,
+  // so the chip stays neutral until someone has written something.
+  const hasWritten = () => state.notes.some((note) => note.updatedAt > note.createdAt);
+
   function renderBackupChip() {
     if (!els.backupChip) return;
     const last = lastBackupAt();
     const elapsed = last ? now() - last : null;
-    let backupState = 'missing';
-    let label = 'Never backed up. Export now.';
+    let backupState = hasWritten() ? 'missing' : 'fresh';
+    let label = backupState === 'missing' ? 'Never backed up' : 'No backup yet';
     if (last && elapsed <= BACKUP_HEALTHY_MS) {
       backupState = 'healthy';
       label = 'Backed up ' + formatDaysAgo(last);
@@ -3918,12 +3904,23 @@
     }
     els.backupChip.dataset.backupState = backupState;
     els.backupChipLabel.textContent = label;
+    els.backupExportNow.hidden = backupState !== 'missing';
+  }
+
+  // Export now hides once the backup is recorded, so focus moves to the chip beside it.
+  async function exportNow() {
+    await exportAll();
+    const active = document.activeElement;
+    if (els.backupExportNow.hidden && (active === els.backupExportNow || active === document.body)) els.backupChip.focus();
   }
 
   async function renderBackupMenuMeta() {
     if (!els.backupMenuMeta) return;
-    const count = preservedNotes().length;
+    // Counted as Settings counts them: active notes, then archived ones.
+    const count = activeNotes().length;
+    const archived = archivedNotes().length;
     const parts = [count === 1 ? '1 note' : count + ' notes'];
+    if (archived) parts.push(archived + ' archived');
     if (navigator.storage && typeof navigator.storage.estimate === 'function') {
       try {
         const estimate = await navigator.storage.estimate();
@@ -4050,8 +4047,9 @@
     syncDataStatusRows();
   }
 
+  // linked-folder.js sets its own row's state, which "Not linked" text would read as fine.
   function syncDataStatusRows() {
-    for (const row of document.querySelectorAll('.data-status-row')) {
+    for (const row of document.querySelectorAll('.data-status-row:not(#linked-folder-row)')) {
       const value = row.querySelector('.data-status-value');
       row.dataset.state = window.ScratchpadDialogs.statusState(value ? value.textContent : '');
     }
@@ -4442,15 +4440,19 @@
     state.dirty = false;
     state.mobileView = 'editor';
     renderAll();
+    HomeDesk.focusOpenNote();
     await maybePromptDraftForSelected();
   }
 
   // Exact substring matches rank above fuzzy-only matches so typing a
   // command's name verbatim always puts it first.
+  // A leading > asks for commands only, as it does in the search box.
   function filteredCommandItems() {
-    const q = els.commandPaletteInput.value;
+    const commands = window.ScratchpadCommandBar.commandQuery(els.commandPaletteInput.value);
+    const q = commands === null ? els.commandPaletteInput.value : commands;
     const nq = Search.normalize(q);
     const all = commandDefinitions()
+      .filter((item) => commands === null || window.ScratchpadCommandBar.isCommand(item))
       .filter((item) => Search.matchesLoose([item.label, item.meta, item.keywords].join(' '), q));
     if (!nq) return all.slice(0, 12);
     const exact = [];
@@ -4564,14 +4566,18 @@
       openDialog(els.historyDialog);
       return;
     }
-    const rows = revisions.map((rev) => renderRevisionRow(rev, note));
+    const rows = revisions.map((rev, index) => renderRevisionRow(rev, note, revisions[index + 1]));
     els.historyList.replaceChildren(...rows);
     openDialog(els.historyDialog);
   }
 
-  function renderRevisionRow(rev, note) {
+  function renderRevisionRow(rev, note, previous) {
     const title = el('div', { class: 'history-title', text: deriveTitle(rev) });
-    const meta = el('div', { class: 'history-meta', text: 'Saved ' + formatFullTimestamp(rev.savedAt) });
+    // A version is dated by its own save. savedAt is when a later write replaced it.
+    const when = rev.updatedAt || rev.savedAt;
+    const label = window.ScratchpadHomeDeskView.whenLabel(when, now()) + ' · ' + formatFullTimestamp(when);
+    const meta = el('div', { class: 'history-meta', text: label });
+    const change = window.ScratchpadRevisionDiff.renderChange(rev, previous);
     const unsaved = state.editing && state.dirty;
     const details = window.ScratchpadRevisionDiff.renderDetails(rev, note, { unsaved });
     const restore = el('button', {
@@ -4580,7 +4586,7 @@
       attrs: { type: 'button' },
       on: { click: () => restoreRevision(rev) },
     });
-    return el('div', { class: 'history-row', children: [title, meta, ...details, restore] });
+    return el('div', { class: 'history-row', children: [title, meta, ...change, ...details, restore] });
   }
 
   async function restoreRevision(rev) {
@@ -4663,7 +4669,7 @@
   }
 
   async function exportAll() {
-    return withBusy('export-json', [els.exportBtn], 'Export failed.', async () => {
+    return withBusy('export-json', [els.exportBtn, els.backupExportNow, els.settingsExportBtn], 'Export failed.', async () => {
       const payload = await buildBackupPayload();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       downloadBlob(blob, `scratchpad-${exportStamp()}.json`);
@@ -5428,6 +5434,8 @@
     }, 150);
     els.search.addEventListener('input', onSearch);
     window.ScratchpadSwipeRow.attach(els.noteList, { describe: swipeSidesFor, onAction: runSwipeAction });
+    window.ScratchpadListKeys.init(els.noteList, els.search);
+    window.ScratchpadListHead.init(() => { closeListMenu(); viewMenuController.close(); closeFolderSwitcher(); renderAll(); });
     SearchView.bindKeyboard({
       input: els.search,
       list: els.noteList,
@@ -5483,7 +5491,7 @@
     els.bulkToggle.addEventListener('click', toggleBulkMode);
     els.focusExitBtn.addEventListener('click', toggleFocusMode);
     els.focusModeBtn.addEventListener('click', toggleFocusMode);
-    els.commandPaletteBtn.addEventListener('click', openCommandPalette);
+    els.commandPaletteBtn.addEventListener('click', () => openCommandPalette(els.search.value));
     window.ScratchpadCommandBar.attach({ input: els.search, commands: commandDefinitions, matches: Search.matchesLoose });
     els.emptyNewNote.addEventListener('click', createNote);
     els.emptyImportNotes.addEventListener('click', () => els.importFile.click());
@@ -5515,7 +5523,7 @@
 
     els.pinToggle.addEventListener('click', togglePin);
 
-    els.editBtn.addEventListener('click', enterEditMode);
+    els.editBtn.addEventListener('click', () => enterEditMode());
     els.saveBtn.addEventListener('click', saveCurrent);
     els.historyBtn.addEventListener('click', openHistoryDialog);
 
@@ -5637,6 +5645,8 @@
     els.openSettings.addEventListener('click', openSettingsDialog);
     syncSettingsChoices = window.ScratchpadSettings.bindChoices(els.settingsDialog);
     els.exportBtn.addEventListener('click', () => { exportAll(); });
+    els.settingsExportBtn.addEventListener('click', () => { exportAll(); });
+    els.backupExportNow.addEventListener('click', exportNow);
     els.exportEncryptedBtn.addEventListener('click', openEncryptedExportDialog);
     els.exportMarkdownBtn.addEventListener('click', () => { exportMarkdownZip(); });
     els.importBtn.addEventListener('click', () => els.importFile.click());
@@ -5738,7 +5748,7 @@
     if (meta && (e.key === 's' || e.key === 'S')) {
       if (state.editing) {
         e.preventDefault();
-        saveCurrent();
+        saveCurrent({ stay: true });
       }
       return;
     }
@@ -5752,7 +5762,8 @@
     if (meta && !e.shiftKey && (e.key === 'e' || e.key === 'E')) {
       if (document.querySelector('dialog[open]')) return;
       e.preventDefault();
-      enterEditMode();
+      if (state.editing) leaveEditMode();
+      else enterEditMode();
       return;
     }
 
@@ -5806,19 +5817,7 @@
       }
       if (state.editing) {
         e.preventDefault();
-        if (state.dirty) {
-          confirmDiscard().then(async (ok) => {
-            if (ok) {
-              await discardCurrentDraft();
-              state.editing = false;
-              state.dirty = false;
-              renderEditor();
-            }
-          });
-        } else {
-          state.editing = false;
-          renderEditor();
-        }
+        leaveEditMode();
       }
     }
   }
@@ -5844,6 +5843,7 @@
       return matches.length ? matches[0].id : null;
     });
     window.ScratchpadNotePatch.init({ DB, normalize: normalizeNote });
+    window.ScratchpadBlankNote.init({ state, uuid, now, deleteNoteRecord });
     initCrossTabSync();
     if (window.ScratchpadFind) window.ScratchpadFind.init({ editor: els.editor, onToast: toast });
     window.ScratchpadDrafts.init({ DB, state, els, getNote, isTrashed, now, openDialog, closeDialog, formatFullTimestamp, renderEditor, renderAll, toast,

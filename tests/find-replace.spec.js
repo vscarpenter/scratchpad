@@ -42,8 +42,8 @@ test.describe('find bar and edit mode', () => {
     await page.keyboard.press('Control+F');
     await expect(page.locator('#find-bar')).toBeVisible();
 
-    // Save exits edit mode; the bar must not linger over view mode.
-    await page.keyboard.press('Control+S');
+    // The Save button finishes editing; the bar must not linger over view mode.
+    await page.locator('#save-btn').click();
     await expect(page.locator('#find-bar')).toBeHidden();
   });
 });
@@ -179,7 +179,7 @@ test.describe('find bar replacement', () => {
 
     await page.keyboard.press('ControlOrMeta+Enter');
     await expect(page.locator('#find-count')).toHaveText('0 of 0');
-    await page.keyboard.press('Control+S');
+    await page.locator('#save-btn').click();
     await expect(page.locator('#note-rendered')).toContainText('REPL beta REPL');
   });
 });

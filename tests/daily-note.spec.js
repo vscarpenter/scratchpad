@@ -65,7 +65,8 @@ test.describe('daily note', () => {
     await openCommandPalette(page);
     await page.locator('#command-palette-input').fill('today');
     await page.locator('.command-palette-item', { hasText: 'Open today’s note' }).click();
-    await expect(page.locator('#note-rendered')).toBeVisible();
+    // Today's note opens ready to type.
+    await expect(page.locator('#note-editor')).toBeFocused();
     const first = await page.evaluate(async () => {
       const all = await window.ScratchpadDB.getAll();
       const folders = await window.ScratchpadDB.getAllFolders();
@@ -344,7 +345,7 @@ test.describe('action URLs', () => {
     await page.addInitScript(() => localStorage.setItem('scratchpad-visited', '1'));
     await page.goto('/?action=today');
     await expect(page.locator('#app-shell')).toBeVisible();
-    await expect(page.locator('#note-rendered')).toBeVisible();
+    await expect(page.locator('#note-editor')).toBeFocused();
     const note = await page.evaluate(async () => {
       const all = await window.ScratchpadDB.getAll();
       return all.find((n) => n.dailyDate);

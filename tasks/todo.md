@@ -1,3 +1,53 @@
+# Roadmap Phase 2: the writing loop (2026-12-01)
+
+Branch: `feat/writing-loop`. It was stacked on `fix/data-loss-paths` because
+both change `app.js` heavily, and it was rebased onto `main` once #50 merged.
+
+Tiers: Standard for 2.2, 2.3, 2.4, 2.8, 2.9, 2.10, 2.11, and 2.12, built
+test-first. Non-trivial for 2.1, 2.5, 2.6, and 2.7, which reshape the v6
+layout or the keyboard model, so they share one spec and wait on Vinny's
+design approval. Each item pays for any line it adds to `app.js`, which
+starts the phase at its ceiling.
+
+- [x] 2.3 A blank new note goes when the selection leaves it.
+      `blank-note.js` makes the record and deletes it if it's still blank
+      and unsaved, and the linked folder removes its file. `app.js` gives
+      back 11 lines.
+- [x] 2.9 Each History entry says what changed: words added and removed
+      against the next older version, the first changed line, and a relative
+      time from the version's own save (c53213b).
+- [x] 2.11 Settings: a gray dot when unlinked, "Erase local data" on one
+      line, and one note count in Settings and the backup menu (af6b78c).
+- [x] 2.10 Copy pass on the Welcome note, guide, and About (31ab0e4), and
+      the guide's em dashes (47c78e8). The About mockup moved into the
+      spec, and 2.2 rewrote the guide's Edit and Save sentence.
+- [x] 2.7 Arrow keys and j/k move through the note list, which is one Tab
+      stop, and list tag chips left the tab order (79880b8).
+- [x] 2.5 More notes fit: plain previews, the time on every title line, a
+      remembered calendar, and a narrower calendar on tablets (b8c05ff).
+- [x] 2.6 "Unfiled" names notes outside any folder (2be16eb), the palette
+      reads a leading > (2694c12), and wide screens keep one list header
+      row (df2fe8f). Desktop view switches now start a fresh search.
+- [x] 2.1 The field grows with its text and the stage scrolls (da26163),
+      Edit starts where you were reading (5a75b70), and the focus ring
+      clears the text (35fa755).
+- [x] About mockup redrawn from v5 to v6 (13b3402).
+- [x] 2.4 The backup chip stays gray ("No backup yet") until a note has
+      been written in, then "Never backed up" gets an Export now button.
+      Settings' Last backup row exports too, and a phone test pins the chip
+      below the list (a941780). The row-height test it broke measures its
+      own line now (a0c3703).
+- [x] 2.8 The site links and version moved from the shell footer into the
+      About dialog, so the shell fills the window (a097365).
+- [x] 2.12 One scrolling format row on phones (7431e9c).
+- [x] 2.2 Cmd+S saves in place; Esc, Cmd+E, and Save finish. Focus moves to
+      the note when its control hides, and today's note opens ready to type
+      unless a set-aside draft waits (3799671). A clean editor now takes
+      another tab's save, which the longer clean window exposed (84c84a3).
+- [x] Spec for 2.1, 2.5, 2.6, 2.7, and the About mockup, in
+      `tasks/spec.md`. Vinny approved it on 2026-12-01 and chose list-header
+      layout A.
+
 # Roadmap Phase 1: close the data-loss paths (2026-12-01)
 
 Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
@@ -41,21 +91,27 @@ Follow-ups for later phases:
   `mcr.microsoft.com/playwright:v1.62.1-noble` would skip apt entirely.
 - The browser coverage floor is 39.0% and the suite measured 46.22% locally.
   Raise it once CI reports its own number.
+- The backup chip reads "Never backed up" once a recorded backup passes the
+  aging limit, because `renderBackupChip` only labels healthy and aging
+  backups. It should name the old backup's age.
+- `app.js` sits exactly at its 5909 ceiling after Phase 2. The next item
+  that adds a line there pays for it by moving code into a module.
 
 ## Resuming From Here
 
-- Done: Phase 1 is built and committed on `fix/data-loss-paths` (963aed0 to
-  41e5f22), not pushed. Vinny merged #49 on 2026-12-01, and the branch is
-  rebased onto it; `tasks/lessons.md` kept both sides. After the rebase, all
-  three browsers pass with `CI=1` and none flaky: Chromium 751, Firefox 737,
-  WebKit 719.
-- Next: with Vinny's go-ahead, push and open the Phase 1 PR. Its description
-  is drafted in the session scratchpad as `phase1-pr-body.md`. Then
-  `/release-prep` for the 5.0.x patch is Vinny's call.
-- Blockers: pushing this branch and opening its PR wait on Vinny.
-- Assumptions: the linked-folder check needs no update. The two lines
-  1.6 added to `saveCurrent` touch only localStorage, the storage API, and
-  a toast, none of which `world.mjs` models.
+- Done: Phase 1 merged as #50 (43d2b83). Phase 2's 28 commits are rebased
+  onto `main` on `feat/writing-loop` and not pushed. The rebase picked up
+  #50's last two fixes (d1f2021 and 83b9a8e), which Phase 2 was built
+  without, and the full suites ran again on the result.
+- Next: with Vinny's go-ahead, push `feat/writing-loop` and open the
+  Phase 2 PR. `/release-prep` stays Vinny's call.
+- Blockers: pushing `feat/writing-loop` waits on Vinny.
+- Assumptions: 2.2 reads decision 3 as Esc and Cmd+E both leaving edit
+  mode, with the discard prompt when there are unsaved edits, while the
+  Save button still saves and leaves. A list row or search result keeps
+  focus when it opens a note, as 2.7's spec says. The linked-folder check
+  needs no update: 2.2 changed only whether `saveCurrent` leaves edit
+  mode, which `world.mjs` doesn't model.
 
 # Colorize pass: Indigo marks where you are (2026-11-12)
 

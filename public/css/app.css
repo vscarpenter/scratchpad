@@ -117,15 +117,13 @@ body:not(.page-privacy) {
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dialog,
-  .editor-format,
-  .status-chip.is-floating {
+  .editor-format {
     background: var(--glass-fallback);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   .dialog,
-  .editor-format,
-  .status-chip.is-floating {
+  .editor-format {
     background: var(--glass-fallback);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -768,7 +766,11 @@ body:not(.page-privacy) {
 
 /* ---------- Sidebar foot status chip ---------- */
 .sidebar-foot {
+  display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   padding: 10px 14px 12px;
 }
 .status-chip {
@@ -809,6 +811,8 @@ body:not(.page-privacy) {
   font-weight: 600;
 }
 .status-chip[data-backup-state="missing"] .status-dot { background: var(--rust); }
+/* Nothing written yet, so nothing is at risk: a gray dot, like Settings' unknown rows. */
+.status-chip[data-backup-state="fresh"] .status-dot { background: var(--text-muted); }
 
 .backup-caret {
   flex: none;
@@ -834,19 +838,6 @@ body:not(.page-privacy) {
   font: 400 11px/1.4 var(--sans);
   color: var(--text-muted);
 }
-.status-chip.is-floating {
-  position: fixed;
-  left: max(30px, env(safe-area-inset-left, 0px));
-  bottom: max(30px, env(safe-area-inset-bottom, 0px));
-  height: 28px;
-  background: var(--glass-bg-pill);
-  -webkit-backdrop-filter: blur(var(--glass-blur-pill));
-  backdrop-filter: blur(var(--glass-blur-pill));
-  border: var(--glass-border);
-  box-shadow: var(--shadow-md);
-  z-index: var(--z-sticky);
-}
-
 .active-filter {
   display: flex;
 }
@@ -1161,10 +1152,17 @@ body:not(.page-privacy) {
   opacity: 0.55;
 }
 
-.note-row.is-pinned .note-row-when {
-  grid-column: 1 / -1;
-  grid-row: auto;
-  margin-top: 2px;
+/* A pinned row keeps its time on the title line, with the pin just before
+   it, so every row scans the same way. Selection mode has its own grid. */
+.note-row.is-pinned:not(.is-bulk),
+.note-row.is-pin-dormant:not(.is-bulk) {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.note-row.is-pinned:not(.is-bulk) .note-row-when,
+.note-row.is-pin-dormant:not(.is-bulk) .note-row-when {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .note-row-excerpt {
@@ -1501,9 +1499,13 @@ body:not(.page-privacy) {
 
 /* Floating format pill: sticks above the writing surface in edit mode. */
 /* Find and replace: a flat tool surface floating over the note document.
-   Opaque and hairlined per the shell rule — not glass. */
+   Opaque and hairlined per the shell rule — not glass. It sits in the
+   card's grid cell but outside the card, so it stays put while the card
+   scrolls in edit mode. */
 .find-bar {
   position: absolute;
+  grid-row: 2;
+  grid-column: 1;
   inset-inline-end: 12px;
   top: 8px;
   z-index: var(--z-raised);
@@ -1517,6 +1519,9 @@ body:not(.page-privacy) {
   box-shadow: var(--shadow-sm);
 }
 .find-bar[hidden] { display: none; }
+/* While find is open its bar holds the top of the stage, so the format pill
+   scrolls with the text instead of sticking under it. */
+.editor-view:has(> .find-bar:not([hidden])) .editor-format { position: relative; top: 0; }
 .find-row {
   display: flex;
   align-items: center;
@@ -1600,16 +1605,21 @@ body:not(.page-privacy) {
   box-shadow: var(--shadow-pill-float);
 }
 .editor-format[hidden] { display: none; }
-/* On a phone the pill wraps to a second row and sits above the field, so
-   scrolled text can never slide under it. */
+/* On a phone the pill is one row across the stage that scrolls sideways,
+   so the field starts a row higher. Auto margins on the end chips center
+   the row when it fits; justify-content: center would cut off its start
+   once it overflows. */
 @media (pointer: coarse), (max-width: 640px) {
   .editor-format {
-    flex-wrap: wrap;
-    justify-content: center;
     width: 100%;
     max-width: 100%;
     margin: 0 0 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
   }
+  .editor-format > :first-child { margin-left: auto; }
+  .editor-format > :last-child { margin-right: auto; }
 }
 .fmt-chip {
   display: inline-flex;
@@ -1816,10 +1826,12 @@ body:not(.page-privacy) {
   box-shadow: none;
 }
 
+/* The card scrolls in edit mode too: the field grows with its text, so a
+   long note scrolls like a page. editor-fit.js sets the field's height. */
 .editor-card.is-editing {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .editor-card.is-editing .editor-doc-head,
@@ -1905,14 +1917,18 @@ body:not(.page-privacy) {
   color: var(--text-body);
 }
 .note-editor:focus { outline: 0; box-shadow: none; }
-.note-editor:focus-visible { box-shadow: 0 0 0 3px var(--accent-focus-ring); }
+/* The ring sits 10px outside the field, so the text column doesn't move
+   between reading and editing. The card's side padding (40, 32, and 24px
+   by width) leaves room for it. The forced-colors rule below still wins. */
+.note-editor:focus-visible { outline: 3px solid var(--accent-focus-ring); outline-offset: 10px; }
 
 /* Edit mode: the textarea gains the inset glass writing surface. */
 .editor-card.is-editing .note-editor {
-  flex: 1 1 auto;
+  /* Grows to fill the stage under a short note, never shrinks below its text. */
+  flex: 1 0 auto;
   min-height: 0;
   height: auto;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--field-bg-textarea);
   border: 1px solid var(--hairline-color);
   border-radius: var(--r-textarea);
@@ -1928,11 +1944,6 @@ body:not(.page-privacy) {
   .editor-card.is-editing .note-editor {
     padding-top: 16px;
   }
-}
-/* The inset surface keeps its shadow; focus adds the ring outside it. */
-.editor-card.is-editing .note-editor:focus-visible {
-  border-color: var(--accent);
-  box-shadow: var(--textarea-inset-shadow), 0 0 0 3px var(--accent-focus-ring);
 }
 
 /* ---------- Empty editor canvas (#7) ---------- */
@@ -2928,6 +2939,11 @@ body:not(.page-privacy) {
   margin: 0 0 4px;
 }
 
+/* The description wraps; the button's label stays on one line. */
+.danger-zone .btn {
+  flex-shrink: 0;
+}
+
 .danger-zone p {
   margin: 0;
   color: var(--gray-700);
@@ -3080,6 +3096,23 @@ body:not(.page-privacy) {
 .tag-count {
   color: var(--gray-700);
   font-size: 13px;
+}
+
+.history-change,
+.history-change-line {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.history-change {
+  color: var(--text-body);
+}
+
+.history-change-line {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .history-details {
@@ -4540,7 +4573,7 @@ body:not(.page-privacy) {
 .about-display-phrase {
   white-space: nowrap;
 }
-/* Under 360px two lines would need type near body size, so each sentence
+/* Under 360px two lines would need type near body size, so each phrase
    takes its own line at a larger size. */
 @media (max-width: 359px) {
   .about-display { font-size: 32px; }
@@ -4615,68 +4648,75 @@ body:not(.page-privacy) {
 }
 .about-mockup-caption { display: none; }
 
-/* mockup tokens — everything reads from CSS vars so dark mode flips automatically */
-.mock-frame             { fill: var(--ivory);   stroke: var(--gray-300); stroke-width: 1.5; }
-.mock-titlebar          { fill: var(--paper);   stroke: none; }
-.mock-titlebar-clip     { fill: var(--paper);   stroke: none; }
-.mock-rule              { stroke: var(--gray-300); stroke-width: 1.5; }
-.mock-hair              { stroke: var(--gray-200); stroke-width: 1; }
+/* The mockup reads only tokens, so dark mode follows on its own. */
+.mock-frame          { fill: var(--ivory); stroke: none; }
+.mock-frame-edge     { fill: none; stroke: var(--gray-300); stroke-width: 1.5; }
+.mock-titlebar       { fill: var(--paper); stroke: none; }
+.mock-titlebar-clip  { fill: var(--paper); stroke: none; }
+.mock-rule           { stroke: var(--gray-300); stroke-width: 1.5; }
+.mock-hair           { stroke: var(--hairline-color); stroke-width: 1; }
 .mock-dot-1 { fill: var(--rust); }
 .mock-dot-2 { fill: var(--warning); }
 .mock-dot-3 { fill: var(--olive); }
 .mock-urlbar { fill: var(--ivory); stroke: var(--gray-200); stroke-width: 1; }
 .mock-url    { font: 400 10px/1 var(--mono); fill: var(--gray-500); }
 
-.mock-sidebar             { fill: var(--paper); stroke: none; }
-.mock-brand-square        { fill: var(--accent); }
-.mock-brand-lines         { stroke: var(--glyph-ink); stroke-width: 1.5; stroke-linecap: round; fill: none; }
-.mock-meta                { font: 400 10px/1 var(--mono); fill: var(--gray-500); }
-.mock-rail                { fill: var(--surface-rail); stroke: none; }
-.mock-heading             { font: 700 15px/1 var(--sans); fill: var(--slate); letter-spacing: -0.01em; }
-.mock-kbd                 { font: 500 9px/1 var(--mono); fill: var(--gray-500); }
-.mock-search-glyph        { stroke: var(--gray-500); stroke-width: 1.4; stroke-linecap: round; fill: none; }
-.mock-compose-glyph       { stroke: var(--on-accent); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-.mock-day-num             { font: 600 12px/1 var(--sans); fill: var(--gray-700); }
-.mock-day-label           { font: 500 7.5px/1 var(--mono); fill: var(--gray-500); letter-spacing: 0.04em; }
-.mock-day-today           { fill: var(--accent-tint); stroke: var(--accent-strong-border); stroke-width: 1; }
-.mock-day-num-today       { font: 700 12px/1 var(--sans); fill: var(--accent-text); }
-.mock-day-label-today     { font: 700 7.5px/1 var(--mono); fill: var(--accent-text); letter-spacing: 0.04em; }
+.mock-glyph       { stroke: var(--text-secondary); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.mock-glyph-muted { stroke: var(--text-muted); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.mock-glyph-dot   { fill: var(--text-secondary); }
 
-.mock-input         { fill: var(--ivory); stroke: var(--gray-300); stroke-width: 1.5; }
-.mock-input-label   { font: 400 12px/1 var(--sans); fill: var(--gray-500); }
+.mock-nav               { fill: var(--surface-rail); }
+.mock-brand-square      { fill: var(--accent); }
+.mock-brand-lines       { stroke: var(--glyph-ink); stroke-width: 1.5; stroke-linecap: round; fill: none; }
+.mock-brand             { font: 650 12px/1 var(--sans); fill: var(--ink); }
+.mock-nav-current       { fill: var(--accent-soft); }
+.mock-nav-item          { font: 500 10.5px/1 var(--sans); fill: var(--text-secondary); }
+.mock-nav-item-current  { font-weight: 650; fill: var(--ink); }
+.mock-nav-glyph         { stroke: var(--text-muted); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.mock-nav-glyph-current { stroke: var(--accent-text); }
+.mock-nav-heading       { font: 500 9px/1 var(--sans); fill: var(--text-muted); }
+.mock-nav-folder        { font: 500 10.5px/1 var(--sans); fill: var(--text-secondary); }
+.mock-folder-sky        { fill: var(--sky); }
+.mock-folder-olive      { fill: var(--olive); }
+.mock-nav-foot          { font: 400 8.5px/1 var(--sans); fill: var(--text-muted); }
+
+.mock-list            { fill: var(--surface-list); }
+.mock-list-title      { font: 650 14px/1 var(--sans); fill: var(--ink); letter-spacing: -0.01em; }
+.mock-list-count      { font: 400 8.5px/1 var(--sans); fill: var(--text-muted); }
+.mock-input           { fill: var(--paper); stroke: var(--gray-300); stroke-width: 1; }
+.mock-search-glyph    { stroke: var(--text-muted); stroke-width: 1.2; stroke-linecap: round; fill: none; }
+.mock-input-label     { font: 400 9.5px/1 var(--sans); fill: var(--text-muted); }
+.mock-kbd             { font: 500 8.5px/1 var(--sans); fill: var(--text-muted); }
+.mock-cal-month       { font: 600 9.5px/1 var(--sans); fill: var(--ink); }
+.mock-cal-nav         { font: 500 8.5px/1 var(--sans); fill: var(--text-secondary); }
+.mock-cal-weekday     { font: 500 8px/1 var(--sans); fill: var(--text-muted); }
+.mock-cal-day         { font: 400 9px/1 var(--sans); fill: var(--text-secondary); }
+.mock-cal-out         { fill: var(--text-muted); }
+.mock-cal-today       { font-weight: 650; fill: var(--accent-text); }
+.mock-cal-mark        { fill: var(--accent-text); }
+.mock-row             { fill: transparent; }
+.mock-row-active      { fill: var(--accent-soft); }
+.mock-row-title       { font: 600 10.5px/1 var(--sans); fill: var(--ink); }
+.mock-row-time        { font: 400 8.5px/1 var(--sans); fill: var(--text-muted); }
+.mock-row-time-active { fill: var(--accent-text); }
+.mock-row-excerpt     { font: 400 9px/1 var(--sans); fill: var(--text-secondary); }
+.mock-row-excerpt-active { fill: var(--accent-text-secondary); }
+
+.mock-doc           { fill: var(--surface-document); }
+.mock-crumb         { font: 400 9px/1 var(--sans); fill: var(--text-secondary); }
+.mock-crumb-current { font-weight: 600; fill: var(--ink); }
 .mock-primary       { fill: var(--accent); }
-.mock-icon-dot      { fill: none; stroke: var(--gray-700); stroke-width: 1.2; }
-.mock-icon-line     { stroke: var(--gray-700); stroke-width: 1.2; stroke-linecap: round; fill: none; }
-
-.mock-tab            { fill: var(--paper); stroke: var(--gray-300); stroke-width: 1.5; }
-.mock-tab-active     { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.5; }
-.mock-tab-label        { font: 500 11px/1 var(--sans); fill: var(--gray-700); }
-.mock-tab-label-active { font: 500 11px/1 var(--sans); fill: var(--accent); }
-
-.mock-note-row         { fill: transparent; stroke: none; }
-.mock-note-row-active  { fill: var(--paper); stroke: var(--gray-200); stroke-width: 1; }
-.mock-note-title       { font: 600 12.5px/1 var(--sans); fill: var(--slate); }
-.mock-note-title-dim   { font: 600 12.5px/1 var(--sans); fill: var(--gray-700); }
-.mock-note-time        { font: 400 9.5px/1 var(--mono); fill: var(--gray-500); }
-.mock-note-excerpt     { font: 400 10.5px/1.2 var(--sans); fill: var(--gray-500); }
-
-.mock-breadcrumb       { font: 400 10.5px/1 var(--mono); fill: var(--gray-500); letter-spacing: 0.04em; }
-.mock-eyebrow          { font: 500 10px/1 var(--mono); fill: var(--gray-500); letter-spacing: 0.12em; }
-.mock-doc-title        { font: 700 26px/1.1 var(--sans); fill: var(--slate); letter-spacing: -0.02em; }
-.mock-paragraph        { font: 400 13px/1.5 var(--sans); fill: var(--gray-700); }
-.mock-h                { font: 700 15px/1.3 var(--sans); fill: var(--slate); letter-spacing: -0.015em; }
-.mock-bullet           { fill: var(--gray-500); }
-.mock-quote-accent     { stroke: var(--accent); stroke-width: 1.5; }
-.mock-quote            { font: italic 500 13px/1.4 var(--sans); fill: var(--slate); }
-.mock-tag              { fill: var(--accent-tint); stroke: none; }
-.mock-tag-label        { font: 500 10px/1 var(--mono); fill: var(--accent); }
-
-.mock-folder-chevron    { stroke: var(--gray-500); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-.mock-folder-dot-accent { fill: var(--accent); }
-.mock-folder-dot-olive  { fill: var(--olive); }
-.mock-folder-name       { font: 600 12px/1 var(--sans); fill: var(--slate); }
-.mock-folder-count      { font: 400 9.5px/1 var(--mono); fill: var(--gray-500); }
-.mock-newfolder         { font: 500 11px/1 var(--sans); fill: var(--gray-500); }
+.mock-primary-label { font: 600 9.5px/1 var(--sans); fill: var(--on-accent); }
+.mock-doc-title     { font: 400 30px/1 var(--serif); fill: var(--ink); letter-spacing: -0.01em; }
+.mock-doc-meta      { font: 400 8.5px/1 var(--sans); fill: var(--text-muted); }
+.mock-tag           { fill: var(--control-fill); }
+.mock-tag-label     { font: 400 8.5px/1 var(--sans); fill: var(--text-secondary); }
+.mock-body          { font: 400 12.5px/1 var(--serif); fill: var(--text-body); }
+.mock-doc-h         { font: 650 13px/1 var(--sans); fill: var(--ink); }
+.mock-bullet        { fill: var(--text-body); }
+.mock-quote-bg      { fill: var(--accent-soft); }
+.mock-quote-bar     { fill: var(--accent); }
+.mock-quote         { font: italic 400 12px/1 var(--serif); fill: var(--text-quote); }
 
 /* ---------- Section scaffolding ---------- */
 .about-section {
@@ -5063,6 +5103,9 @@ body:not(.page-privacy) {
   flex-wrap: wrap;
 }
 
+/* Shown only on wide screens in Trash, which has no folders to switch. */
+.list-title { display: none; margin: 0; color: var(--ink); font: 650 20px/34px var(--sans); letter-spacing: -0.01em; }
+
 .chronicle-sidebar-heading {
   display: grid;
   gap: 3px;
@@ -5444,8 +5487,20 @@ body:not(.page-privacy) {
   .workspace-navigation { display: flex; grid-column: 1; grid-row: 1; }
   .sidebar, .main { grid-column: 2; grid-row: 1; }
   .sidebar-head .brand-title { display: none; }
-  .chronicle-sidebar-heading { order: 0; flex: 1 1 0; }
+  .chronicle-sidebar-heading { order: 0; flex: 1 1 0; grid-template-columns: minmax(0, 1fr); }
   .chronicle-daily-card { display: none; }
+  /* The navigation offers the views, Home, and Settings, so the list keeps one
+     header row. list-head.js moves the folder switcher and list menu into it,
+     and the switcher names where you are. */
+  .view-menu-wrap, #open-settings, .list-header, .sidebar-kicker-local { display: none; }
+  .list-title:not([hidden]) { display: block; }
+  .chronicle-sidebar-heading .folder-switcher-btn { max-width: 100%; height: 34px; margin-left: -8px; padding: 0 8px; gap: 6px; border-radius: 10px; color: var(--ink); font: 650 20px/1 var(--sans); letter-spacing: -0.01em; }
+  .chronicle-sidebar-heading .folder-switcher-btn svg { width: 16px; height: 16px; color: var(--text-muted); }
+  .chronicle-sidebar-heading .folder-switcher-btn:hover { background: var(--control-fill); }
+  .brand-actions .list-header-overflow { margin-left: 0; }
+  /* Match the About and compose buttons beside it. */
+  .brand-actions .icon-btn { width: 32px; height: 32px; border-radius: var(--r-sm); background: transparent; }
+  .brand-actions .icon-btn:hover, .brand-actions .icon-btn[aria-expanded="true"] { background: var(--control-fill-hover); }
 }
 @media screen and (min-width: 1100px) {
   .app-shell { grid-template-columns: 208px 330px minmax(0, 1fr); }
@@ -5457,6 +5512,12 @@ body:not(.page-privacy) {
   .editor-view:has(#note-outline:not([hidden])) > .editor-card { grid-column: 1; grid-row: 2; }
   .editor-view:has(#note-outline:not([hidden])) > .note-outline { grid-column: 2; grid-row: 2; align-self: stretch; min-height: 0; overflow: auto; padding: 30px 16px 30px 0; }
 }
+/* On a tablet the list column runs 590 to 920px wide, so the month keeps
+   compact cells instead of stretching across it. */
+@media screen and (min-width: 768px) and (max-width: 1099px) {
+  .note-calendar > * { max-width: 380px; }
+}
+
 @media screen and (max-width: 1099px) {
   .home-pane-controls { display: flex; align-items: center; gap: 8px; padding: 12px 24px 0; }
   #focus-mode-btn, .focus-exit-btn { display: none; }
@@ -5981,9 +6042,8 @@ body:not(.page-privacy) {
   accent-color: var(--accent);
 }
 
-/* Slim finishing strip under the shell: the page ends on purpose instead of
-   the columns shearing off at the viewport edge. Site links, then the quiet
-   version/deploy meta. */
+/* Slim finishing strip at the foot of a shared note: site links, then the
+   quiet version and deploy meta. The app keeps these in its About dialog. */
 .shell-foot {
   flex: none;
   display: flex;

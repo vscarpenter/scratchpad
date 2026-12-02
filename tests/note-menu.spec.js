@@ -3,7 +3,7 @@
 // (docs/superpowers/specs/2026-10-08-note-navigation-design.md).
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
-const { seedRawNotes, seedFolders, openOverflowMenu } = require('./helpers');
+const { seedRawNotes, seedFolders, openOverflowMenu, switchView } = require('./helpers');
 
 const PNG_1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
@@ -88,8 +88,7 @@ test('Print or save as PDF hands the open note to the browser print', async ({ p
 
 test('a note in Trash offers neither download nor print', async ({ page }) => {
   await seedRawNotes(page, [{ id: 'gone', title: 'Gone', body: 'Body', deletedAt: Date.now() - 1000 }]);
-  await page.locator('#view-menu-btn').click();
-  await page.locator('#trash-view').click();
+  await switchView(page, 'trash');
   await openNote(page, 'gone');
   await openOverflowMenu(page);
   await expect(page.locator('#export-overflow-btn')).toBeHidden();

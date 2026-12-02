@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { gotoApp, createAndSaveNote } = require('./helpers');
 
 const STATIC_PAGES = [
-  { path: '/about.html', heading: /Your thoughts[\s\S]*Your browser[\s\S]*Your business/i },
+  { path: '/about.html', heading: /A daily\s+writing habit\s+with nothing\s+in front of it/i },
   { path: '/guide.html', heading: /How to use Scratchpad/i },
   { path: '/privacy.html', heading: /Your notes stay on/i },
   { path: '/terms.html', heading: /Plain-language terms/i },

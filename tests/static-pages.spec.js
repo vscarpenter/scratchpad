@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 
 const PAGES = [
-  { path: '/about.html', heading: /Your thoughts[\s\S]*Your browser[\s\S]*Your business/i },
+  { path: '/about.html', heading: /A daily\s+writing habit\s+with nothing\s+in front of it/i },
   { path: '/guide.html', heading: /How to use Scratchpad/i },
   { path: '/privacy.html', heading: /Your notes stay on/i },
   { path: '/terms.html', heading: /Plain-language terms/i },
@@ -126,8 +126,8 @@ for (const width of [1440, 768, 390, 360]) {
   });
 }
 
-test('the About headline stacks one sentence per line under 360px', async ({ page }) => {
-  expect(await aboutHeadlineAt(page, 320)).toBe(3);
+test('the About headline stacks one phrase per line under 360px', async ({ page }) => {
+  expect(await aboutHeadlineAt(page, 320)).toBe(4);
   const size = await page.locator('h1').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(size).toBeGreaterThanOrEqual(30);
 });
@@ -184,4 +184,29 @@ test('About running text is 16px or larger and nothing drops under 13px', async 
     return min;
   });
   expect(smallest).toBeGreaterThanOrEqual(13);
+});
+
+// The About mockup draws the v6 app: navigation, a month calendar, and flat
+// rows, with no date rail, and no label spills out of its column.
+test('the About mockup draws the v6 layout', async ({ page }) => {
+  await page.goto('/about.html');
+  const svg = page.locator('.app-mockup');
+  await expect(svg.locator('.mock-rail, .mock-day-label')).toHaveCount(0);
+  await expect(svg.locator('.mock-nav-item')).toHaveCount(8);
+  await expect(svg.locator('.mock-cal-day')).toHaveCount(35);
+  expect(await svg.locator('.mock-row').count()).toBeGreaterThanOrEqual(4);
+  await expect(svg.locator('.mock-list-title')).toHaveText('Notes');
+  const spills = await svg.evaluate((root) => {
+    const out = [];
+    for (const column of root.querySelectorAll('g[data-column]')) {
+      const bounds = /** @type {SVGGraphicsElement} */ (column.querySelector('rect')).getBBox();
+      for (const text of column.querySelectorAll('text')) {
+        const box = text.getBBox();
+        if (box.x < bounds.x + 4 || box.x + box.width > bounds.x + bounds.width - 4) out.push(text.textContent);
+      }
+    }
+    return out;
+  });
+  expect(spills).toEqual([]);
+  await expect(page.locator('.about-hero-visual')).toHaveAttribute('aria-hidden', 'true');
 });

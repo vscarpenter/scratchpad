@@ -215,30 +215,15 @@
     else (event.key === 'ArrowUp' ? buttons[buttons.length - 1] : buttons[0]).focus();
   }
 
+  // Escape on a result clears the search. list-keys.js moves between results.
   /** @param {KeyboardEvent} event @param {KeyboardOptions} options */
   function handleListKey(event, options) {
-    if (!options.isSearching()) return;
+    if (event.key !== 'Escape' || !options.isSearching()) return;
     const target = /** @type {Element | null} */ (event.target);
-    const button = target && target.closest('.note-row-open');
-    if (!button) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      options.clear();
-      return;
-    }
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (!target || !target.closest('.note-row-open')) return;
     event.preventDefault();
-    focusAdjacentResult(event.key, /** @type {HTMLButtonElement} */ (button), options);
-  }
-
-  /** @param {string} key @param {HTMLButtonElement} button @param {KeyboardOptions} options */
-  function focusAdjacentResult(key, button, options) {
-    const buttons = resultButtons(options.list);
-    const index = buttons.indexOf(button);
-    const next = key === 'ArrowDown' ? buttons[index + 1] : buttons[index - 1];
-    if (next) next.focus();
-    else options.input.focus();
+    event.stopPropagation();
+    options.clear();
   }
 
   /** @param {KeyboardOptions} options */

@@ -19,7 +19,9 @@ test.describe('accessibility — interactive semantics', () => {
     await expect(page.locator('#note-title-display')).toHaveText('Alpha note');
     await expect(alphaOpen).toHaveAttribute('aria-current', 'true');
 
+    // Tag chips stay out of the tab order, so the list is one Tab stop.
     const alphaTag = alphaRow.getByRole('button', { name: 'Filter notes by tag alpha' });
+    await expect(alphaTag).toHaveAttribute('tabindex', '-1');
     await alphaTag.focus();
     await alphaTag.press('Enter');
     await expect(page.locator('#active-filter-tag')).toHaveText('#alpha');
@@ -82,4 +84,34 @@ test.describe('accessibility — interactive semantics', () => {
       expect(await field.evaluate(hasIndicator), id + ' needs an outline or ring').toBe(true);
     }
   });
+});
+
+// The edit ring sits 10px outside the field, so reading and editing share one
+// text column, and the card's side padding keeps the ring unclipped.
+test('the focus ring clears the text by 8px', async ({ page }) => {
+  await seedRawNotes(page, [{ id: 'ring', title: 'Ring', body: 'A line of text.' }]);
+  for (const width of [1440, 820, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.reload();
+    await page.locator('.note-row[data-id="ring"] .note-row-open').click();
+    await page.locator('#edit-btn').click();
+    await expect(page.locator('#note-editor')).toBeFocused();
+    const ring = await page.locator('#note-editor').evaluate((el) => {
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const card = /** @type {HTMLElement} */ (document.querySelector('.editor-card')).getBoundingClientRect();
+      const offset = parseFloat(style.outlineOffset);
+      const reach = offset + parseFloat(style.outlineWidth);
+      return {
+        style: style.outlineStyle,
+        left: parseFloat(style.paddingLeft) + offset,
+        right: parseFloat(style.paddingRight) + offset,
+        unclipped: box.left - reach >= card.left && box.right + reach <= card.right,
+      };
+    });
+    expect(ring.style, `${width}px ring`).toBe('solid');
+    expect(ring.left, `${width}px left gap`).toBeGreaterThanOrEqual(8);
+    expect(ring.right, `${width}px right gap`).toBeGreaterThanOrEqual(8);
+    expect(ring.unclipped, `${width}px ring inside the card`).toBe(true);
+  }
 });

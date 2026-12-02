@@ -276,7 +276,7 @@ test('opening Home and using its controls sends nothing', async ({ page }) => {
   await createAndSaveNote(page, 'Home canary', 'A private body that never leaves.');
   const requests = await recordRequestsAfterLoad(page);
 
-  await page.locator('#home-view').click();
+  await page.locator('#nav-home').click();
   await expect(page.locator('#home-desk')).toBeVisible();
   await page.locator('#home-desk-layout [data-desk-layout="grid"]').click();
   await page.locator('#home-desk-layout [data-desk-layout="list"]').click();
@@ -285,7 +285,7 @@ test('opening Home and using its controls sends nothing', async ({ page }) => {
   await page.locator('#quick-capture-submit').click();
   await expect(page.locator('#home-desk-today-meta')).toHaveText(/words so far/);
   await page.locator('#home-desk-today').click();
-  await page.locator('#home-view').click();
+  await page.locator('#nav-home').click();
   await page.locator('#home-desk-recent .home-desk-row').first().click();
   await expect(page.locator('#editor-view')).toBeVisible();
 

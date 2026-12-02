@@ -277,6 +277,56 @@
     return details;
   }
 
+  const FIRST_LINE_MAX = 80;
+
+  /** @param {number} count @param {string} what */
+  const counted = (count, what) => count + (count === 1 ? ' word ' : ' words ') + what;
+
+  /** @param {WordToken[]} tokens @param {DiffKind} kind */
+  const wordsOf = (tokens, kind) =>
+    tokens
+      .filter((token) => token.kind === kind)
+      .reduce((sum, token) => sum + token.text.split(/\s+/).filter(Boolean).length, 0);
+
+  /** The first line a version added, or the first it removed when it only took text out. @param {Hunk[]} hunks */
+  function firstChangedLine(hunks) {
+    for (const kind of /** @type {DiffKind[]} */ (['added', 'removed'])) {
+      for (const hunk of hunks.filter((item) => item.kind === kind)) {
+        const line = hunk.lines.map((text) => text.trim()).find(Boolean);
+        if (line) return line.length > FIRST_LINE_MAX ? line.slice(0, FIRST_LINE_MAX - 1) + '…' : line;
+      }
+    }
+    return '';
+  }
+
+  /** @param {string} before @param {string} after */
+  function wordChange(before, after) {
+    const { tokens } = diffWords(before, after);
+    const added = wordsOf(tokens, 'added');
+    const removed = wordsOf(tokens, 'removed');
+    if (added && removed) return counted(added, 'added') + ', ' + removed + ' removed';
+    if (added || removed) return added ? counted(added, 'added') : counted(removed, 'removed');
+    return 'Only spacing changed.';
+  }
+
+  /**
+   * What a History version changed from the version saved before it, so rows
+   * saved minutes apart can be told apart. The oldest has nothing to compare.
+   * @param {Snapshot} rev @param {Snapshot} [previous]
+   */
+  function renderChange(rev, previous) {
+    if (!previous) return [element('p', 'history-change', 'Oldest version in History.')];
+    const before = snapshotText(previous);
+    const after = snapshotText(rev);
+    if (before === after) {
+      const text = metaLines(rev, previous).length ? 'Only tags or pin changed.' : 'No changes.';
+      return [element('p', 'history-change', text)];
+    }
+    const summary = element('p', 'history-change', wordChange(before, after));
+    const first = firstChangedLine(diffLines(before, after).hunks);
+    return first ? [summary, element('p', 'history-change-line', 'First change: ' + first)] : [summary];
+  }
+
   /**
    * The two collapsed sections of a History row. The preview is one text
    * node and renders at once, so the row's text stays searchable; the
@@ -291,5 +341,5 @@
 
   /** @type {DiffWindow} */
   const root = window;
-  root.ScratchpadRevisionDiff = Object.freeze({ diffLines, diffWords, snapshotText, renderDetails });
+  root.ScratchpadRevisionDiff = Object.freeze({ diffLines, diffWords, snapshotText, renderChange, renderDetails });
 }

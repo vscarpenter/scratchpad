@@ -27,11 +27,11 @@
   // No leading H1: the note's own title already renders above the body, and a
   // repeated heading is the first thing a newcomer would see.
   const WELCOME_BODY = [
-    'No account, no setup, no save button to hunt for. This is an ordinary note and it is already yours — start with the box below.',
+    "No account and no setup. This is an ordinary note, and it's already yours. Start with the box below.",
     '',
     '## Try these',
     '',
-    "- [ ] Tick this box — it's an edit, and it saves itself",
+    "- [ ] Tick this box: it's an edit, and it saves itself",
     '- [ ] Press **Edit** to rewrite this note in your own words, then `Cmd/Ctrl + S`',
     '- [ ] Press `Cmd/Ctrl + N` and start something of your own',
     "- [ ] Open the [[Markdown Guide]] if you're new to Markdown",
@@ -40,18 +40,18 @@
     '',
     '## Where this lives',
     '',
-    "Everything you write lives in *this browser* — no account, no sync, no servers. To prove it, open your browser's network tab: after the page loads, Scratchpad makes **zero** network calls.",
+    "Everything you write stays in *this browser*, on this device, unless you choose to share a note. There's no account to make. To prove it, open your browser's network tab: after the page loads, Scratchpad makes **zero** network calls.",
     '',
     '## Linking notes together',
     '',
-    "Wrap a note's title in double brackets to link to it, like [[Markdown Guide]]. Link to a title that doesn't exist yet and it renders as a **dashed** link — click [[My First Note]] and Scratchpad creates it on the spot. That's how a web of notes grows.",
+    "Wrap a note's title in double brackets to link to it, like [[Markdown Guide]]. Link to a title that doesn't exist yet and it renders as a **dashed** link. Click [[My First Note]] and Scratchpad creates it on the spot. That's how a web of notes grows.",
     '',
     '> These starter notes and templates are ordinary notes. Edit them, delete them, make the place yours. More about how it all works on the [About page](about.html).',
     '',
   ].join('\n');
 
   const MARKDOWN_GUIDE_BODY = [
-    'Scratchpad renders standard (GitHub-flavored) Markdown, and the output is sanitized — so pasting from anywhere is safe.',
+    'Scratchpad renders standard (GitHub-flavored) Markdown and sanitizes the output, so pasting from anywhere is safe.',
     '',
     '## Text styling',
     '',
@@ -75,7 +75,7 @@
     '2. Second',
     '3. Third',
     '',
-    'Task lists are **interactive** — toggle the boxes right in the rendered note:',
+    'Task lists are **interactive**. Toggle the boxes right in the rendered note:',
     '',
     '- [x] Ship the thing',
     '- [x] Tell everyone',
@@ -133,7 +133,7 @@
     '',
     '## Notes',
     '',
-    "This is today's **daily note** — Scratchpad gives you a fresh one each day, so you always have a place for the day's thoughts. Open tomorrow's from the command palette (search \"today\").",
+    'This is today\'s **daily note**. Scratchpad gives you a fresh one each day, so the day\'s thoughts always have a place. Tomorrow, open the next one from the command palette (search "today").',
     '',
   ].join('\n');
 

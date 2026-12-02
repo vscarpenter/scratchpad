@@ -37,15 +37,15 @@ test('the folder crumb shows that folder and Home opens Home', async ({ page }) 
   await expect(page.locator('#home-view')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('daily and unfiled notes route to Daily Notes and Notes', async ({ page }) => {
+test('daily and unfiled notes route to Daily Notes and Unfiled', async ({ page }) => {
   await seed(page);
   await openNote(page, 'day');
   await page.locator('#note-breadcrumb').getByRole('button', { name: 'Daily Notes' }).click();
   await expect(page.locator('#folder-switcher-label')).toHaveText('Daily Notes');
-  await page.locator('#home-view').click();
+  await page.locator('#nav-home').click();
   await openNote(page, 'loose');
-  await page.locator('#note-breadcrumb').getByRole('button', { name: 'Notes', exact: true }).click();
-  await expect(page.locator('#folder-switcher-label')).toHaveText('Notes');
+  await page.locator('#note-breadcrumb').getByRole('button', { name: 'Unfiled', exact: true }).click();
+  await expect(page.locator('#folder-switcher-label')).toHaveText('Unfiled');
   await expect(page.locator('.note-row[data-id="plan"]')).toHaveCount(0);
 });
 

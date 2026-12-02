@@ -83,7 +83,7 @@ test('editing jumps the caret to the heading', async ({ page }) => {
   const offset = LONG.indexOf('# Third heading');
   const editor = page.locator('#note-editor');
   await expect.poll(() => editor.evaluate((el) => /** @type {HTMLTextAreaElement} */ (el).selectionStart)).toBe(offset);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => page.locator('.editor-card').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 });
 
 const SETEXT = [

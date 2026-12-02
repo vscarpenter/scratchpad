@@ -7,12 +7,17 @@
   const MAX_NOTES = 200;
 
   /** @typedef {{ read: number | null, edit: number | null, caret: number | null, at: number }} Place */
-  /** @typedef {Window & typeof globalThis & { ScratchpadPlace?: { hold(id: string | null): void, restore(id: string, editing: boolean, freshEntry: boolean): void } }} PlaceWindow */
+  /** @typedef {{ caret: number, end: number, offset: number, atTop: boolean }} Anchor */
+  /** @typedef {{ caretPosition(field: HTMLTextAreaElement, caret: number): { top: number }, cover(): number }} Fit */
+  /** @typedef {{ hold(id: string | null): void, restore(id: string, editing: boolean, freshEntry: boolean): void, anchorNext(anchor: Anchor | null): void }} PlaceApi */
+  /** @typedef {Window & typeof globalThis & { ScratchpadPlace?: PlaceApi, ScratchpadEditorFit?: Fit }} PlaceWindow */
 
   /** @type {PlaceWindow} */
   const root = window;
   /** @type {string | null} */
   let heldId = null;
+  /** Where the reading view was when Edit was pressed; the next restore uses it once. @type {Anchor | null} */
+  let pendingAnchor = null;
   let suspended = false;
   let epoch = 0;
 
@@ -109,7 +114,7 @@
     if (!scroller || !editor) return;
     if (!editor.hidden) {
       const caret = editor.selectionStart == null ? 0 : editor.selectionStart;
-      remember(id, { edit: editor.scrollTop, caret });
+      remember(id, { edit: scroller.scrollTop, caret });
       return;
     }
     remember(id, { read: scroller.scrollTop });
@@ -124,26 +129,22 @@
     heldId = id || null;
   }
 
-  function onReadScroll() {
+  // The card scrolls in both modes, so one listener records whichever is showing.
+  function onCardScroll() {
     if (suspended || !heldId) return;
     const scroller = card();
-    if (!scroller || scroller.classList.contains('is-editing')) return;
-    schedule(heldId, { read: scroller.scrollTop });
-  }
-
-  function onEditScroll() {
-    if (suspended || !heldId) return;
-    const editor = field();
-    if (!editor || editor.hidden) return;
-    schedule(heldId, { edit: editor.scrollTop });
+    if (!scroller) return;
+    const editing = scroller.classList.contains('is-editing');
+    schedule(heldId, editing ? { edit: scroller.scrollTop } : { read: scroller.scrollTop });
   }
 
   function onSelection() {
     if (suspended || !heldId) return;
     const editor = field();
-    if (!editor || editor.hidden || document.activeElement !== editor) return;
+    const scroller = card();
+    if (!editor || !scroller || editor.hidden || document.activeElement !== editor) return;
     const caret = editor.selectionStart == null ? 0 : editor.selectionStart;
-    schedule(heldId, { caret, edit: editor.scrollTop });
+    schedule(heldId, { caret, edit: scroller.scrollTop });
   }
 
   function onHide() {
@@ -160,16 +161,16 @@
     editor.setSelectionRange(next, next);
   }
 
-  /** @param {HTMLTextAreaElement} editor @param {number} top */
-  function pinScroll(editor, top) {
-    if (editor.scrollTop !== top) editor.scrollTop = top;
+  /** @param {Element} scroller @param {number} top */
+  function pinScroll(scroller, top) {
+    if (scroller.scrollTop !== top) scroller.scrollTop = top;
   }
 
   /* Firefox scrolls a focused caret into view after focus listeners return.
      Put a saved scroll back until that pass ends. A new edit has nothing
      saved, so the reader's own scroll is left alone. */
-  /** @param {HTMLTextAreaElement} editor @param {number} top */
-  function defendScroll(editor, top) {
+  /** @param {HTMLTextAreaElement} editor @param {Element} scroller @param {number} top */
+  function defendScroll(editor, scroller, top) {
     releaseScrollGuard();
     let locked = true;
     /** @type {number} */
@@ -178,39 +179,57 @@
       if (!locked) return;
       locked = false;
       cancelAnimationFrame(frame);
-      editor.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('scroll', onScroll);
       editor.removeEventListener('pointerdown', unlock);
       editor.removeEventListener('keydown', unlock);
-      editor.removeEventListener('wheel', unlock);
+      scroller.removeEventListener('wheel', unlock);
     };
     const onScroll = () => {
-      if (!locked || editor.scrollTop === top) return;
+      if (!locked || scroller.scrollTop === top) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (locked) pinScroll(editor, top);
+        if (locked) pinScroll(scroller, top);
       });
     };
     releaseScrollGuard = unlock;
-    editor.addEventListener('scroll', onScroll);
+    scroller.addEventListener('scroll', onScroll);
     editor.addEventListener('pointerdown', unlock);
     editor.addEventListener('keydown', unlock);
-    editor.addEventListener('wheel', unlock, { passive: true });
+    scroller.addEventListener('wheel', unlock, { passive: true });
     window.setTimeout(unlock, 400);
   }
 
-  /** @param {HTMLTextAreaElement} editor @param {Place | null} place */
-  function applyEdit(editor, place) {
-    const caret = place && finite(place.caret) ? place.caret : 0;
-    const top = place && finite(place.edit) ? place.edit : 0;
-    const saved = !!(place && (finite(place.edit) || finite(place.caret)));
+  /**
+   * Where the caret and the stage start in edit mode. From the reading view,
+   * that's the text you were reading, unless the caret saved from your last
+   * edit is on screen, which is more precise. Otherwise it's the saved place.
+   * @param {HTMLTextAreaElement} editor @param {Place | null} place @param {Anchor | null} anchor
+   */
+  function editTarget(editor, place, anchor) {
+    const saved = place && finite(place.caret) ? place.caret : null;
+    const fit = root.ScratchpadEditorFit;
+    if (!anchor || !fit) {
+      const top = place && finite(place.edit) ? place.edit : 0;
+      return { caret: saved === null ? 0 : saved, top, defend: !!(place && (finite(place.edit) || saved !== null)) };
+    }
+    const onScreen = saved !== null && saved >= anchor.caret && saved <= anchor.end;
+    // Put the line where it sat on screen, clear of the format pill.
+    const line = fit.caretPosition(editor, anchor.caret).top;
+    const top = anchor.atTop ? 0 : Math.max(0, line - Math.max(anchor.offset, fit.cover()));
+    return { caret: onScreen && saved !== null ? saved : anchor.caret, top, defend: top > 0 };
+  }
+
+  /** @param {HTMLTextAreaElement} editor @param {Element} scroller @param {{ caret: number, top: number, defend: boolean }} target */
+  function applyEdit(editor, scroller, target) {
+    const { caret, top, defend } = target;
     pinCaret(editor, caret);
-    pinScroll(editor, top);
+    pinScroll(scroller, top);
     editor.addEventListener(
       'focus',
       () => {
         pinCaret(editor, caret);
-        pinScroll(editor, top);
-        if (saved) defendScroll(editor, top);
+        pinScroll(scroller, top);
+        if (defend) defendScroll(editor, scroller, top);
       },
       { once: true },
     );
@@ -247,20 +266,25 @@
     const place = placeFor(id);
     const scroller = card();
     const editor = field();
-    if (editing && editor && freshEntry) applyEdit(editor, place);
+    const anchor = pendingAnchor;
+    pendingAnchor = null;
+    if (editing && editor && scroller && freshEntry) applyEdit(editor, scroller, editTarget(editor, place, anchor));
     else if (!editing && scroller) applyRead(scroller, place);
     releaseSoon();
   }
 
+  /** @param {Anchor | null} anchor where Edit was pressed, for the restore that enters edit */
+  function anchorNext(anchor) {
+    pendingAnchor = anchor;
+  }
+
   function boot() {
     const scroller = card();
-    const editor = field();
-    if (scroller) scroller.addEventListener('scroll', onReadScroll, { passive: true });
-    if (editor) editor.addEventListener('scroll', onEditScroll, { passive: true });
+    if (scroller) scroller.addEventListener('scroll', onCardScroll, { passive: true });
     document.addEventListener('selectionchange', onSelection);
     window.addEventListener('pagehide', onHide);
   }
 
   boot();
-  root.ScratchpadPlace = Object.freeze({ hold, restore });
+  root.ScratchpadPlace = Object.freeze({ hold, restore, anchorNext });
 }

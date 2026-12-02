@@ -3,12 +3,12 @@ const { test, expect } = require('@playwright/test');
 const { gotoApp, openSettings } = require('./helpers');
 
 test.describe('settings dialog', () => {
-  test('the gear opens Settings with appearance, data, and erase sections', async ({ page }) => {
+  test('Settings opens with appearance, data, and erase sections', async ({ page }) => {
     await gotoApp(page);
     // Open from the keyboard: WebKit does not focus a button on click, and the
     // focus-return check at the end is a keyboard user's guarantee.
-    const gear = page.locator('#open-settings');
-    await gear.focus();
+    const trigger = page.locator('#nav-settings');
+    await trigger.focus();
     await page.keyboard.press('Enter');
 
     const dialog = page.locator('#settings-dialog');
@@ -19,7 +19,7 @@ test.describe('settings dialog', () => {
 
     await page.keyboard.press('Escape');
     await expect(dialog).not.toHaveAttribute('open', '');
-    await expect(gear).toBeFocused();
+    await expect(trigger).toBeFocused();
   });
 
   test('About keeps its text and shortcuts but loses the data rows and the header theme icon', async ({ page }) => {

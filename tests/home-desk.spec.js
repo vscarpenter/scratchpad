@@ -232,12 +232,12 @@ test('the Home button returns to Home and asks before dropping unsaved edits', a
   await page.locator('#home-desk-pins .home-desk-card').first().click();
   await page.locator('#edit-btn').click();
   await page.locator('#note-editor').fill('An edit worth keeping');
-  await page.locator('#home-view').click();
+  await page.locator('#nav-home').click();
   await expect(page.locator('#discard-dialog')).toHaveAttribute('open', '');
   await page.locator('#discard-dialog .btn-secondary').click();
   await expect(page.locator('#note-editor')).toHaveValue('An edit worth keeping');
   await expect(desk(page)).toBeHidden();
-  await page.locator('#home-view').click();
+  await page.locator('#nav-home').click();
   await page.locator('#confirm-discard').click();
   await expect(desk(page)).toBeVisible();
   await expect(page.locator('#editor-view')).toBeHidden();
@@ -251,15 +251,14 @@ test('a search, a tag filter, or Archive ends Home as before', async ({ page }) 
   await expect(page.locator('#note-title-display')).toHaveText('Weekend errands');
   await expect(desk(page)).toBeHidden();
   await page.locator('#search').fill('');
-  await page.locator('#home-view').click();
+  await page.locator('#nav-home').click();
   await expect(desk(page)).toBeVisible();
   await page.locator('.note-row-tag[data-tag="people"]').first().click();
   await expect(page.locator('#note-title-display')).toHaveText('One-on-one with Maya');
-  await page.locator('#home-view').click();
+  await page.locator('#nav-home').click();
   await expect(desk(page)).toBeVisible();
   await switchView(page, 'archive');
   await expect(page.locator('#note-title-display')).toHaveText('Old plan');
-  await page.locator('#home-view').click();
   await expect(desk(page)).toBeHidden();
 });
 
@@ -272,8 +271,9 @@ test('quick capture from Home updates the today tile', async ({ page }) => {
   await expect(desk(page)).toBeVisible();
   await expect(page.locator('#home-desk-today-meta')).toHaveText(/^\d+ words so far$/);
   await page.locator('#home-desk-today').click();
-  await expect(page.locator('#note-rendered')).toContainText('call the bank');
-  await expect(page.locator('#note-title-display')).toBeFocused();
+  // Today's note opens ready to type at the end.
+  await expect(page.locator('#note-editor')).toHaveValue(/call the bank/);
+  await expect(page.locator('#note-editor')).toBeFocused();
 });
 
 test('the template tile opens the palette filtered to templates', async ({ page }) => {

@@ -58,10 +58,14 @@
     return date.toLocaleDateString([], { month: 'short', day: 'numeric', year: sameYear ? undefined : 'numeric' });
   }
 
-  /** One Markdown line as plain text, or '' for lines that carry no prose. @param {string} raw */
+  /** One Markdown line as plain text, or '' for lines that carry no prose. @param {string} raw @returns {string} */
   function plainLine(raw) {
     const line = raw.trim();
     if (/^([-*_]\s*){3,}$/.test(line) || /^\|?\s*:?-{3,}/.test(line)) return '';
+    // A table row reads as its cells.
+    if (/^\|.*\|$/.test(line) && line.length > 1) {
+      return line.slice(1, -1).split('|').map(plainLine).filter(Boolean).join(' · ');
+    }
     return line
       .replace(/^#{1,6}\s+/, '')
       .replace(/^>\s?(\[![a-z]+\]\s*)?/i, '')

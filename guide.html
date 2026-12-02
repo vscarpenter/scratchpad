@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="description" content="Scratchpad user guide — how to write, organize, link, share, and back up your notes." />
+  <meta name="description" content="Scratchpad user guide: how to write, organize, link, share, and back up your notes." />
   <meta name="referrer" content="no-referrer" />
   <title>User guide — Scratchpad</title>
 
@@ -68,7 +68,7 @@
     <article class="card privacy-card guide-card">
       <h1 class="privacy-title">How to use Scratchpad.</h1>
       <p class="privacy-lede">
-        Everything the app can do, in one page. Scratchpad is a local-first notes app — every
+        Everything the app can do, in one page. Scratchpad is a local-first notes app: every
         feature below works in your browser, and nothing you write leaves it unless you
         deliberately create a share link.
       </p>
@@ -96,15 +96,18 @@
       <h2 id="first-five-minutes">First five minutes</h2>
       <p>
         Press the <strong>New note</strong> pencil button at the top of the sidebar (or <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">N</kbd>),
-        type a title and some text, and save with <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">S</kbd>.
-        That's the whole loop. Notes have two modes: <strong>view</strong>, which shows your
+        start typing, and save with <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">S</kbd>. The first
+        line names the note until you give it a title. That's the whole loop. Notes have two modes: <strong>view</strong>, which shows your
         Markdown rendered, and <strong>edit</strong>, which shows the raw text. The
-        <strong>Edit</strong> button (or saving) switches between them.
+        <strong>Edit</strong> button (or <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">E</kbd>) opens the editor.
+        <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">S</kbd> saves and keeps you writing. The <strong>Save</strong> button
+        saves and returns to view. <kbd class="kbd">Esc</kbd> or <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">E</kbd> also returns to view,
+        asking first before it drops unsaved changes.
       </p>
       <p>
         While you type, Scratchpad autosaves a draft. If the tab closes before you save, the next
-        visit offers to restore your unsaved edits. Everything is stored in this browser only —
-        see the <a href="privacy.html">privacy policy</a> for exactly what that means.
+        visit offers to restore your unsaved edits. Everything is stored in this browser only.
+        See the <a href="privacy.html">privacy policy</a> for exactly what that means.
       </p>
 
       <h2 id="home">Home</h2>
@@ -134,14 +137,14 @@
       <h2 id="markdown">Writing in Markdown</h2>
       <p>Notes are plain Markdown. The basics:</p>
       <ul>
-        <li><code># Heading</code>, <code>## Subheading</code> — up to six levels.</li>
+        <li><code># Heading</code>, <code>## Subheading</code> (up to six levels).</li>
         <li><code>**bold**</code>, <code>*italic*</code>, <code>`inline code`</code>.</li>
         <li><code>==highlight==</code> marks a phrase with a soft tint. Spaces just inside the equals signs (<code>a == b</code>) don't count, and code stays as written.</li>
         <li><code>- item</code> or <code>1. item</code> for lists; indent two spaces to nest.</li>
-        <li><code>&gt; quote</code> for blockquotes — short ones render as pull-quotes.</li>
+        <li><code>&gt; quote</code> for blockquotes. Short ones render as pull-quotes.</li>
         <li><code>&gt; [!NOTE]</code>, <code>&gt; [!TIP]</code>, <code>&gt; [!IMPORTANT]</code>, <code>&gt; [!WARNING]</code>, or <code>&gt; [!CAUTION]</code> on the first line of a quote makes a callout; add a title after the marker if you like.</li>
         <li><code>```js</code> … <code>```</code> for code blocks; JavaScript, TypeScript, HTML, CSS, JSON, shell, Python, SQL, and YAML are highlighted.</li>
-        <li><code>[text](https://example.com)</code> for links — they open in a new tab.</li>
+        <li><code>[text](https://example.com)</code> for links, which open in a new tab.</li>
         <li>Three backticks on their own line open and close a code block.</li>
         <li>Tables, in GitHub style: <code>| col | col |</code> with a <code>|---|---|</code> divider row.</li>
       </ul>
@@ -174,7 +177,7 @@
       <pre><code>- [ ] pick up groceries
 - [x] renew domain</code></pre>
       <p>
-        In view mode those render as real checkboxes — click one (or focus it and press
+        In view mode those render as real checkboxes. Click one (or focus it and press
         <kbd class="kbd">Space</kbd>) to tick or untick it. The change is written straight back
         into your Markdown and saved, so you never enter edit mode just to check something off.
         Task lists work nested, in numbered lists, and inside quotes.
@@ -221,24 +224,29 @@
 
       <h2 id="daily-notes">Daily notes &amp; quick capture</h2>
       <p>
-        The <em>Today</em> date in the left-hand date rail (on a phone, the <em>Today's note</em> row in the
-        sidebar), <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">Shift</kbd><kbd class="kbd">D</kbd>,
+        The <em>Today's note</em> card above the calendar, the <em>Today's note</em> tile on Home,
+        <kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">Shift</kbd><kbd class="kbd">D</kbd>,
         or <em>Open today's note</em> in the command bar or palette jumps to today's note, creating it
-        the first time. Scratchpad keeps every daily note in the
+        the first time. It opens ready to type, with the caret at the end. Scratchpad keeps every daily note in the
         <strong>Daily Notes</strong> folder, including daily notes restored from an older backup.
         Renaming or archiving a daily note is fine; Scratchpad tracks the date, not the title.
         Opening today or using Quick capture finds an archived Daily Note without creating a
         duplicate or unarchiving it.
       </p>
       <p>
+        The month calendar above the note list opens any day's note, or creates it. Click the
+        month's name to fold the calendar away and give the list more room. It stays folded
+        until you open it again, though phones always start with it folded.
+      </p>
+      <p>
         Want your own structure for each day? Create a note titled exactly
-        <strong>Daily template</strong> — its body becomes the starting point for every new daily
+        <strong>Daily template</strong>, and its body becomes the starting point for every new daily
         note. Only an active template applies; archive it to make it dormant.
       </p>
       <p>
         <em>Quick capture</em> (<kbd class="kbd">⌘/Ctrl</kbd><kbd class="kbd">Shift</kbd><kbd class="kbd">Space</kbd>,
         or in the command palette) takes one line of text and appends it to today's note with a
-        timestamp — even creating the note if needed — without leaving what you're doing. If you
+        timestamp, creating the note if needed, without leaving what you're doing. If you
         install Scratchpad as an app, your OS's icon menu gets shortcuts for <em>New note</em>,
         <em>Today's note</em>, and <em>Quick capture</em>.
       </p>
@@ -269,7 +277,7 @@
 
       <h2 id="linking">Linking notes</h2>
       <p>
-        Type <code>[[</code> while editing and Scratchpad suggests your note titles — arrow keys
+        Type <code>[[</code> while editing and Scratchpad suggests your note titles: arrow keys
         to choose, <kbd class="kbd">Enter</kbd> to insert. A link like <code>[[Project Plan]]</code>
         renders as a working link to that note; <code>[[Project Plan|the plan]]</code> shows
         custom text.
@@ -282,7 +290,7 @@
         </li>
         <li>
           <strong>Phantom links.</strong> A link to a note that doesn't exist yet renders dashed.
-          Click it and Scratchpad creates the note and opens it — write the idea first, fill it
+          Click it and Scratchpad creates the note and opens it, so you can write the idea first and fill it
           in later.
         </li>
         <li>
@@ -300,49 +308,50 @@
 
       <h2 id="folders">Folders</h2>
       <p>
-        Folders group notes the way tags can't: each note lives in exactly one folder. Unfiled
-        notes sit in the built-in <strong>Notes</strong> folder. Daily notes live in the managed
+        Folders group notes the way tags can't: each note lives in exactly one folder. Notes
+        outside any folder sit in the built-in <strong>Unfiled</strong> folder, and searching
+        <code>folder:unfiled</code> finds them. Daily notes live in the managed
         <strong>Daily Notes</strong> folder. Both are always available and can't be renamed or
         deleted.
       </p>
       <ul>
         <li>
-          <strong>Daily Notes</strong> — Scratchpad creates this folder automatically and moves
+          <strong>Daily Notes.</strong> Scratchpad creates this folder automatically and moves
           existing daily notes into it without changing their edited dates. You can select or
           reorder the folder, but daily notes stay inside it.
         </li>
         <li>
-          <strong>Switch folders</strong> — use the <strong>Folders</strong> button above the
+          <strong>Switch folders.</strong> Use the <strong>Folders</strong> button above the
           note list. It opens a searchable picker with every folder and a note count. Choose
           <strong>Home</strong> for pinned and recently edited notes across the whole library.
         </li>
         <li>
-          <strong>Create</strong> — choose <strong>New folder</strong> in the folder switcher,
+          <strong>Create.</strong> Choose <strong>New folder</strong> in the folder switcher,
           use the list ⋯ menu, or run "New folder" in the command palette. Each folder can take
           an optional accent color; after creation, Scratchpad opens it for you.
         </li>
         <li>
-          <strong>File notes</strong> — start dragging a note and Scratchpad opens the folder
+          <strong>File notes.</strong> Start dragging a note and Scratchpad opens the folder
           switcher; drop it on its destination. You can also use <strong>Move to folder…</strong>
           in the note's ⋯ menu, in bulk-select mode, or from the command palette. Moving a note
           never changes its edited date.
         </li>
         <li>
-          <strong>Current folder</strong> — when a folder is open, the list shows only its notes
+          <strong>Current folder.</strong> When a folder is open, the list shows only its notes
           and <strong>New note</strong> files an ordinary new note there. Daily Notes remains a
           managed folder; use the daily-note action to create dated entries.
         </li>
         <li>
-          <strong>Manage</strong> — the ⋯ button beside a folder in the switcher lets you rename
+          <strong>Manage.</strong> The ⋯ button beside a folder in the switcher lets you rename
           it, set its color, create a note there, move it up or down, or delete it.
         </li>
         <li>
-          <strong>Search</strong> — search opens a focused, relevance-ranked result list across
+          <strong>Search.</strong> Search opens a focused, relevance-ranked result list across
           every folder in the current lifecycle view, even when one folder is open. Type
           <code>folder:name</code> to search inside one folder.
         </li>
         <li>
-          <strong>Delete</strong> — deleting a folder asks what to do with its notes: keep them
+          <strong>Delete.</strong> Deleting a folder asks what to do with its notes: keep them
           (active and archived members become unfiled without changing lifecycle) or move them
           to Trash.
         </li>
@@ -350,8 +359,8 @@
 
       <h2 id="archive-trash">Archive &amp; Trash</h2>
       <p>
-        The sidebar separates <strong>Notes</strong>, <strong>Archive</strong>, and
-        <strong>Trash</strong>; switch between them from the menu on the sidebar heading. Archive is for finished or infrequently needed work: it hides a
+        <strong>Notes</strong>, <strong>Archive</strong>, and <strong>Trash</strong> each have a
+        place in the navigation, and phones also list them in the menu at the top of the list. Archive is for finished or infrequently needed work: it hides a
         note from Notes without deleting it or starting a retention clock.
       </p>
       <ul>
@@ -401,7 +410,7 @@
           name. Mix them with ordinary words, and repeat one to require every value.
         </li>
         <li>
-          <strong>Tags</strong> — add them under a note's title; click a tag to filter by it.
+          <strong>Tags.</strong> Add them under a note's title; click a tag to filter by it.
           Manage tags renames, merges, or deletes tags across Notes and Archive at once.
         </li>
         <li><strong>Pins</strong> keep important notes at the top of the list.</li>
@@ -422,7 +431,7 @@
           runs every action, opens Archive, and identifies whether note results live in Notes,
           Archive, or Trash. The sidebar search doubles as a command bar: focus it with an empty
           box to see suggested commands, or start with <kbd class="kbd">&gt;</kbd> to search commands
-          instead of notes.
+          instead of notes. The palette reads <kbd class="kbd">&gt;</kbd> the same way.
         </li>
       </ul>
 
@@ -430,9 +439,10 @@
       <p>Two safety nets run quietly while you write:</p>
       <ul>
         <li>
-          <strong>Revision history</strong> — every save stores a snapshot, and Scratchpad
+          <strong>Revision history.</strong> Every save stores a snapshot, and Scratchpad
           keeps the last 10 per note. Open <strong>History</strong> from the note's ⋯ menu
-          to browse them. Each revision offers <strong>Preview revision</strong> for its
+          to browse them. Each revision says when it was saved, how many words it added and
+          removed compared with the one before it, and the first line it changed. It also offers <strong>Preview revision</strong> for its
           full text and <strong>Compare with current</strong> for what Restore would change:
           lines marked <code>−</code> are what your note loses, lines marked <code>+</code>
           are what comes back, and a single edited line shows just the changed words. Tag
@@ -441,7 +451,7 @@
           a revision first, so a restore is always reversible.
         </li>
         <li>
-          <strong>Draft recovery</strong> — while you edit, changes autosave as a draft.
+          <strong>Draft recovery.</strong> While you edit, changes autosave as a draft.
           If the tab closes or reloads before you save, Scratchpad offers the draft back
           the next time you open that note.
         </li>
@@ -454,8 +464,9 @@
 
       <h2 id="backups">Backups &amp; portability</h2>
       <p>
-        Because notes live only in this browser, backups matter. Everything is under
-        <strong>Settings</strong> (the gear in the sidebar):
+        Because notes live only in this browser, backups matter. The exports and Import
+        are in the backup menu, which opens from the backup status at the bottom of the
+        note list:
       </p>
       <ul>
         <li>
@@ -487,7 +498,10 @@
         </li>
       </ul>
       <p>
-        Scratchpad reminds you gently when it's been a while since your last backup.
+        The backup status stays gray until you've written something. Then it turns red until
+        your first backup, and <strong>Export now</strong> beside it downloads a JSON backup
+        right away. Settings has the same export beside <strong>Last backup</strong>, and the
+        status reminds you when it's been a while.
       </p>
 
       <h2 id="linked-folder">Linked folder</h2>
@@ -516,8 +530,8 @@
           your device. Nothing is uploaded.
         </li>
         <li>
-          <strong>Create public link</strong> makes a web address anyone can open — no account, no
-          app, nothing to install. Use it when the person you're sending to shouldn't have to care
+          <strong>Create public link</strong> makes a web address anyone can open without an
+          account, an app, or an install. Use it when the person you're sending to shouldn't have to care
           what Scratchpad is.
         </li>
       </ul>
@@ -537,7 +551,7 @@
       </p>
       <ul>
         <li>
-          <strong>Links expire automatically</strong> — you pick 7, 14, 21, or 30 days when you
+          <strong>Links expire automatically.</strong> You pick 7, 14, 21, or 30 days when you
           create one. The dialog shows the date.
         </li>
         <li>
@@ -563,8 +577,8 @@
       </p>
       <p>
         One caveat worth knowing: the link is the only copy of the key, and the record of it lives
-        in this browser. If you clear your site data, you can no longer update or revoke a link you created
-        — you'd have to wait out the expiry you chose.
+        in this browser. If you clear your site data, you can no longer update or revoke a link you created,
+        so you'd have to wait out the expiry you chose.
       </p>
       <p>
         When someone sends you a share link, <strong>Save to my Scratchpad</strong> copies the note
@@ -591,17 +605,18 @@
         </li>
         <li>
           <strong>Erase local data</strong> removes every note, draft, revision, and preference
-          from this browser. You must type <code>ERASE</code> to confirm — there is no undo.
+          from this browser. You must type <code>ERASE</code> to confirm. There is no undo.
         </li>
         <li>
-          Nothing is ever sent anywhere: no accounts, no sync, no analytics, no third-party
-          scripts. The <a href="privacy.html">privacy policy</a> has the full picture.
+          Nothing leaves this browser unless you share a note. There are no accounts, no
+          analytics, and no third-party scripts. The <a href="privacy.html">privacy policy</a>
+          has the full picture.
         </li>
       </ul>
 
       <h2 id="offline">Offline &amp; installing</h2>
       <p>
-        Scratchpad works offline after your first visit — the app shell is cached, and your notes
+        Scratchpad works offline after your first visit: the app shell is cached, and your notes
         were always local. Install it from your browser's install prompt (or menu) to get a
         standalone window and app-icon shortcuts.
       </p>
@@ -619,8 +634,8 @@
         </thead>
         <tbody>
           <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">N</kbd></td><td>New note</td></tr>
-          <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">E</kbd></td><td>Edit the open note</td></tr>
-          <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">S</kbd></td><td>Save (while editing)</td></tr>
+          <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">E</kbd></td><td>Edit the open note, or finish editing</td></tr>
+          <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">S</kbd></td><td>Save and keep editing</td></tr>
           <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">D</kbd></td><td>Open today's note</td></tr>
           <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">Space</kbd></td><td>Quick capture</td></tr>
           <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">P</kbd></td><td>Command palette</td></tr>
@@ -629,8 +644,8 @@
           <tr><td><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">V</kbd> (Mac: <kbd class="kbd">⌘</kbd> <kbd class="kbd">Option</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">V</kbd> in Chrome and Safari, <kbd class="kbd">⌘</kbd> <kbd class="kbd">Shift</kbd> <kbd class="kbd">V</kbd> in Firefox)</td><td>Paste as plain text instead of Markdown (browser shortcut)</td></tr>
           <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">Enter</kbd></td><td>Replace the found match</td></tr>
           <tr><td><kbd class="kbd">⌘/Ctrl</kbd> <kbd class="kbd">K</kbd> or <kbd class="kbd">/</kbd></td><td>Focus search</td></tr>
-          <tr><td><kbd class="kbd">↑</kbd> / <kbd class="kbd">↓</kbd></td><td>Move through search results</td></tr>
-          <tr><td><kbd class="kbd">Enter</kbd></td><td>Open the focused search result</td></tr>
+          <tr><td><kbd class="kbd">↑</kbd> / <kbd class="kbd">↓</kbd> or <kbd class="kbd">j</kbd> / <kbd class="kbd">k</kbd></td><td>Move through the note list or search results without opening anything. <kbd class="kbd">Home</kbd> and <kbd class="kbd">End</kbd> jump to the first and last.</td></tr>
+          <tr><td><kbd class="kbd">Enter</kbd></td><td>Open the focused note or search result</td></tr>
           <tr><td><kbd class="kbd">Esc</kbd></td><td>Clear search, close panels, or exit edit mode</td></tr>
           <tr><td><kbd class="kbd">Enter</kbd> / <kbd class="kbd">Tab</kbd></td><td>Accept a <code>[[</code> link suggestion</td></tr>
           <tr><td><kbd class="kbd">Space</kbd></td><td>Toggle a focused task checkbox</td></tr>
