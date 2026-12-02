@@ -559,6 +559,9 @@
     });
   }
 
+  // Made once: toLocaleDateString builds a new formatter on every call, once per row.
+  const ROW_DAY = new Intl.DateTimeFormat([], { month: 'short', day: 'numeric' });
+  const ROW_MONTH = new Intl.DateTimeFormat([], { month: 'short' });
   // Sidebar row date format: today → "2:08p", yesterday → "Yest",
   // last 7 days → "Thu", this year → "May 15", older → "May '24".
   function formatRelativeDay(ms) {
@@ -580,9 +583,9 @@
       return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
     }
     if (d.getFullYear() === today.getFullYear()) {
-      return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      return ROW_DAY.format(d);
     }
-    return d.toLocaleDateString([], { month: 'short' }) + " '" + String(d.getFullYear()).slice(-2);
+    return ROW_MONTH.format(d) + " '" + String(d.getFullYear()).slice(-2);
   }
 
   function lifecycleTime(note) {

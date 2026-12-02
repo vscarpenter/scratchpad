@@ -2,48 +2,71 @@
 const { test, expect } = require('@playwright/test');
 const { seedRawNotes } = require('./helpers');
 
-// Searching every note costs the most in a render at scale (roadmap 3.1 and
-// 3.2), so these count how often a render does it. Timings live in
-// scripts/bench-scale.mjs; a count can't flake.
+// The costly parts of a render at scale (roadmap Phase 3), counted rather
+// than timed, so they can't flake. Timings live in scripts/bench-scale.mjs.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
+    window.__counts = { searches: 0, dates: 0 };
     let search;
     // app.js keeps its own reference to the module, so wrap it as it's defined.
     Object.defineProperty(window, 'ScratchpadSearch', {
       configurable: true,
       get: () => search,
       set(api) {
-        window.__searches = 0;
         search = {
           ...api,
           searchNotes: (...args) => {
-            window.__searches += 1;
+            window.__counts.searches += 1;
             return api.searchNotes(...args);
           },
         };
       },
     });
-  });
-  await seedRawNotes(page, [
-    { id: 'alpha', title: 'Alpha', body: 'Meeting notes.' },
-    { id: 'beta', title: 'Beta', body: 'Budget review.' },
-  ]);
-  await page.evaluate(() => {
-    window.__searches = 0;
+    const toLocaleDateString = Date.prototype.toLocaleDateString;
+    Date.prototype.toLocaleDateString = function (...args) {
+      window.__counts.dates += 1;
+      return toLocaleDateString.apply(this, args);
+    };
   });
 });
 
-const searches = (page) => page.evaluate(() => window.__searches);
+async function seed(page, notes) {
+  await seedRawNotes(page, notes);
+  await page.evaluate(() => {
+    window.__counts = { searches: 0, dates: 0 };
+  });
+}
+
+const counts = (page) => page.evaluate(() => window.__counts);
+const PAIR = [
+  { id: 'alpha', title: 'Alpha', body: 'Meeting notes.' },
+  { id: 'beta', title: 'Beta', body: 'Budget review.' },
+];
 
 test('a render with an empty search box runs no search', async ({ page }) => {
+  await seed(page, PAIR);
   // Beta, the newest, opened on load, so opening Alpha renders again.
   await page.locator('.note-row[data-id="alpha"] .note-row-open').click();
   await expect(page.locator('#note-title-display')).toHaveText('Alpha');
-  expect(await searches(page)).toBe(0);
+  expect((await counts(page)).searches).toBe(0);
 });
 
 test('a search keystroke searches the notes once', async ({ page }) => {
+  await seed(page, PAIR);
   await page.locator('#search').fill('budget');
   await expect(page.locator('.note-row.is-search-result')).toHaveCount(1);
-  expect(await searches(page)).toBe(1);
+  expect((await counts(page)).searches).toBe(1);
+});
+
+// Each toLocaleDateString call builds a formatter, and older rows show a date.
+test('a list render builds no date formatter per row', async ({ page }) => {
+  const lastYear = Date.now() - 400 * 24 * 60 * 60 * 1000;
+  const old = Array.from({ length: 40 }, (_, i) => {
+    const at = lastYear - i * 60_000;
+    return { id: `old-${i}`, title: `Old ${i}`, body: 'From last year.', createdAt: at, updatedAt: at };
+  });
+  await seed(page, [...old, { id: 'fresh', title: 'Fresh', body: 'Today.' }]);
+  await page.locator('.note-row[data-id="old-0"] .note-row-open').click();
+  await expect(page.locator('#note-title-display')).toHaveText('Old 0');
+  expect((await counts(page)).dates).toBeLessThan(10);
 });

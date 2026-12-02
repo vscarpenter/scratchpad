@@ -13,7 +13,9 @@ slowest search 3,555 ms, list re-render 1,140 ms, save 1,291 ms.
 - [x] 3.1 and 3.2 An empty search box searches nothing, and a render
       searches once. Two count tests failed first. After: cold load 967 ms,
       open 933 ms, search 2,500 ms, re-render 760 ms, save 941 ms.
-- [ ] 3.4 Date formatters made once.
+- [x] 3.4 The list rows and the calendar's day labels format dates with
+      formatters made once. A count test failed first, at 78 calls for 40
+      rows. After: re-render 600 ms, cold load 817 ms, open 820 ms.
 - [ ] 3.5 Trash purge through the `deletedAt` index.
 - [ ] 3.6 `defer` on every script tag.
 - [ ] 3.3 No forced layout after the list rebuild. The evidence moved:
