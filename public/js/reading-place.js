@@ -109,7 +109,7 @@
     if (!scroller || !editor) return;
     if (!editor.hidden) {
       const caret = editor.selectionStart == null ? 0 : editor.selectionStart;
-      remember(id, { edit: editor.scrollTop, caret });
+      remember(id, { edit: scroller.scrollTop, caret });
       return;
     }
     remember(id, { read: scroller.scrollTop });
@@ -124,26 +124,22 @@
     heldId = id || null;
   }
 
-  function onReadScroll() {
+  // The card scrolls in both modes, so one listener records whichever is showing.
+  function onCardScroll() {
     if (suspended || !heldId) return;
     const scroller = card();
-    if (!scroller || scroller.classList.contains('is-editing')) return;
-    schedule(heldId, { read: scroller.scrollTop });
-  }
-
-  function onEditScroll() {
-    if (suspended || !heldId) return;
-    const editor = field();
-    if (!editor || editor.hidden) return;
-    schedule(heldId, { edit: editor.scrollTop });
+    if (!scroller) return;
+    const editing = scroller.classList.contains('is-editing');
+    schedule(heldId, editing ? { edit: scroller.scrollTop } : { read: scroller.scrollTop });
   }
 
   function onSelection() {
     if (suspended || !heldId) return;
     const editor = field();
-    if (!editor || editor.hidden || document.activeElement !== editor) return;
+    const scroller = card();
+    if (!editor || !scroller || editor.hidden || document.activeElement !== editor) return;
     const caret = editor.selectionStart == null ? 0 : editor.selectionStart;
-    schedule(heldId, { caret, edit: editor.scrollTop });
+    schedule(heldId, { caret, edit: scroller.scrollTop });
   }
 
   function onHide() {
@@ -160,16 +156,16 @@
     editor.setSelectionRange(next, next);
   }
 
-  /** @param {HTMLTextAreaElement} editor @param {number} top */
-  function pinScroll(editor, top) {
-    if (editor.scrollTop !== top) editor.scrollTop = top;
+  /** @param {Element} scroller @param {number} top */
+  function pinScroll(scroller, top) {
+    if (scroller.scrollTop !== top) scroller.scrollTop = top;
   }
 
   /* Firefox scrolls a focused caret into view after focus listeners return.
      Put a saved scroll back until that pass ends. A new edit has nothing
      saved, so the reader's own scroll is left alone. */
-  /** @param {HTMLTextAreaElement} editor @param {number} top */
-  function defendScroll(editor, top) {
+  /** @param {HTMLTextAreaElement} editor @param {Element} scroller @param {number} top */
+  function defendScroll(editor, scroller, top) {
     releaseScrollGuard();
     let locked = true;
     /** @type {number} */
@@ -178,39 +174,39 @@
       if (!locked) return;
       locked = false;
       cancelAnimationFrame(frame);
-      editor.removeEventListener('scroll', onScroll);
+      scroller.removeEventListener('scroll', onScroll);
       editor.removeEventListener('pointerdown', unlock);
       editor.removeEventListener('keydown', unlock);
-      editor.removeEventListener('wheel', unlock);
+      scroller.removeEventListener('wheel', unlock);
     };
     const onScroll = () => {
-      if (!locked || editor.scrollTop === top) return;
+      if (!locked || scroller.scrollTop === top) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (locked) pinScroll(editor, top);
+        if (locked) pinScroll(scroller, top);
       });
     };
     releaseScrollGuard = unlock;
-    editor.addEventListener('scroll', onScroll);
+    scroller.addEventListener('scroll', onScroll);
     editor.addEventListener('pointerdown', unlock);
     editor.addEventListener('keydown', unlock);
-    editor.addEventListener('wheel', unlock, { passive: true });
+    scroller.addEventListener('wheel', unlock, { passive: true });
     window.setTimeout(unlock, 400);
   }
 
-  /** @param {HTMLTextAreaElement} editor @param {Place | null} place */
-  function applyEdit(editor, place) {
+  /** @param {HTMLTextAreaElement} editor @param {Element} scroller @param {Place | null} place */
+  function applyEdit(editor, scroller, place) {
     const caret = place && finite(place.caret) ? place.caret : 0;
     const top = place && finite(place.edit) ? place.edit : 0;
     const saved = !!(place && (finite(place.edit) || finite(place.caret)));
     pinCaret(editor, caret);
-    pinScroll(editor, top);
+    pinScroll(scroller, top);
     editor.addEventListener(
       'focus',
       () => {
         pinCaret(editor, caret);
-        pinScroll(editor, top);
-        if (saved) defendScroll(editor, top);
+        pinScroll(scroller, top);
+        if (saved) defendScroll(editor, scroller, top);
       },
       { once: true },
     );
@@ -247,16 +243,14 @@
     const place = placeFor(id);
     const scroller = card();
     const editor = field();
-    if (editing && editor && freshEntry) applyEdit(editor, place);
+    if (editing && editor && scroller && freshEntry) applyEdit(editor, scroller, place);
     else if (!editing && scroller) applyRead(scroller, place);
     releaseSoon();
   }
 
   function boot() {
     const scroller = card();
-    const editor = field();
-    if (scroller) scroller.addEventListener('scroll', onReadScroll, { passive: true });
-    if (editor) editor.addEventListener('scroll', onEditScroll, { passive: true });
+    if (scroller) scroller.addEventListener('scroll', onCardScroll, { passive: true });
     document.addEventListener('selectionchange', onSelection);
     window.addEventListener('pagehide', onHide);
   }

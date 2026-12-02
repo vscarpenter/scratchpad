@@ -2186,6 +2186,7 @@
       if (!preserveDraftInputs && document.activeElement !== els.editor) {
         els.editor.value = note.body || '';
       }
+      window.ScratchpadEditorFit.fit();
       els.editBtn.hidden = true;
       els.saveBtn.hidden = false;
     } else {
@@ -3416,30 +3417,6 @@
     })).slice(0, 8);
   }
 
-  function caretPixelPosition(textarea, caret) {
-    const mirror = el('div');
-    const style = window.getComputedStyle(textarea);
-    for (const prop of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing',
-      'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth',
-      'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'boxSizing', 'whiteSpace',
-      'overflowWrap', 'tabSize']) {
-      mirror.style[prop] = style[prop];
-    }
-    mirror.style.position = 'absolute';
-    mirror.style.visibility = 'hidden';
-    mirror.style.whiteSpace = 'pre-wrap';
-    mirror.style.overflowWrap = 'break-word';
-    mirror.style.width = textarea.clientWidth + 'px';
-    mirror.textContent = textarea.value.slice(0, caret);
-    const marker = el('span', { text: '​' });
-    mirror.appendChild(marker);
-    textarea.parentElement.appendChild(mirror);
-    const top = marker.offsetTop - textarea.scrollTop;
-    const left = marker.offsetLeft;
-    mirror.remove();
-    return { top: textarea.offsetTop + top, left: textarea.offsetLeft + left };
-  }
-
   function closeWikilinkSuggest() {
     wikilinkSuggestState.open = false;
     els.wikilinkSuggest.hidden = true;
@@ -3483,7 +3460,7 @@
     wikilinkSuggestState.start = found.start;
     wikilinkSuggestState.index = 0;
     wikilinkSuggestState.items = wikilinkSuggestions(found.query);
-    const pos = caretPixelPosition(els.editor, caret);
+    const pos = window.ScratchpadEditorFit.caretPosition(els.editor, caret);
     els.wikilinkSuggest.style.top = (pos.top + 24) + 'px';
     els.wikilinkSuggest.style.left = Math.max(0, Math.min(pos.left, els.editor.clientWidth - 200)) + 'px';
     renderWikilinkSuggest();

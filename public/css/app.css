@@ -1508,9 +1508,13 @@ body:not(.page-privacy) {
 
 /* Floating format pill: sticks above the writing surface in edit mode. */
 /* Find and replace: a flat tool surface floating over the note document.
-   Opaque and hairlined per the shell rule — not glass. */
+   Opaque and hairlined per the shell rule — not glass. It sits in the
+   card's grid cell but outside the card, so it stays put while the card
+   scrolls in edit mode. */
 .find-bar {
   position: absolute;
+  grid-row: 2;
+  grid-column: 1;
   inset-inline-end: 12px;
   top: 8px;
   z-index: var(--z-raised);
@@ -1524,6 +1528,9 @@ body:not(.page-privacy) {
   box-shadow: var(--shadow-sm);
 }
 .find-bar[hidden] { display: none; }
+/* While find is open its bar holds the top of the stage, so the format pill
+   scrolls with the text instead of sticking under it. */
+.editor-view:has(> .find-bar:not([hidden])) .editor-format { position: relative; top: 0; }
 .find-row {
   display: flex;
   align-items: center;
@@ -1823,10 +1830,12 @@ body:not(.page-privacy) {
   box-shadow: none;
 }
 
+/* The card scrolls in edit mode too: the field grows with its text, so a
+   long note scrolls like a page. editor-fit.js sets the field's height. */
 .editor-card.is-editing {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: auto;
 }
 
 .editor-card.is-editing .editor-doc-head,
@@ -1916,10 +1925,11 @@ body:not(.page-privacy) {
 
 /* Edit mode: the textarea gains the inset glass writing surface. */
 .editor-card.is-editing .note-editor {
-  flex: 1 1 auto;
+  /* Grows to fill the stage under a short note, never shrinks below its text. */
+  flex: 1 0 auto;
   min-height: 0;
   height: auto;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--field-bg-textarea);
   border: 1px solid var(--hairline-color);
   border-radius: var(--r-textarea);

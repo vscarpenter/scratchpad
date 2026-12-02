@@ -14,7 +14,7 @@
   const DOCK_QUERY = '(min-width: 1400px)';
 
   /** @typedef {{ level: number, label: string, offset: number }} Heading */
-  /** @typedef {Window & typeof globalThis & { ScratchpadMarkdown?: { scanOutsideFences(src: string, cb: (line: string, offset: number) => void): void }, ScratchpadOutline?: { sync(): void, extractHeadings(src: string): Heading[] } }} OutlineWindow */
+  /** @typedef {Window & typeof globalThis & { ScratchpadMarkdown?: { scanOutsideFences(src: string, cb: (line: string, offset: number) => void): void }, ScratchpadOutline?: { sync(): void, extractHeadings(src: string): Heading[] }, ScratchpadEditorFit?: { revealCaret(options?: { block?: 'nearest' | 'start' }): void } }} OutlineWindow */
 
   /** @type {OutlineWindow} */
   const root = window;
@@ -187,18 +187,10 @@
   }
 
   /** @param {HTMLTextAreaElement} field @param {number} offset */
-  function scrollField(field, offset) {
-    const lineHeight = parseFloat(getComputedStyle(field).lineHeight) || 24;
-    const lines = field.value.slice(0, offset).split('\n').length - 1;
-    const next = lines * lineHeight - field.clientHeight / 3;
-    field.scrollTop = next > 0 ? next : 0;
-  }
-
-  /** @param {HTMLTextAreaElement} field @param {number} offset */
   function placeCaret(field, offset) {
     const apply = () => {
       field.setSelectionRange(offset, offset);
-      scrollField(field, offset);
+      if (root.ScratchpadEditorFit) root.ScratchpadEditorFit.revealCaret({ block: 'start' });
     };
     field.focus();
     apply();

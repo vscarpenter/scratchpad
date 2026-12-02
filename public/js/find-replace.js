@@ -247,10 +247,12 @@
     if (!els || !editor || !matches.length) return;
     const match = matches[matchIndex];
     editor.setSelectionRange(match.start, match.end, 'forward');
-    // Focus for a frame so the browser scrolls the caret into view, then
-    // hand focus straight back to the query field.
-    editor.focus();
+    // Focus the field without letting the browser scroll it, then hand focus
+    // straight back to the query field. The field grows with its text, so the
+    // stage scrolls to the match instead.
+    editor.focus({ preventScroll: true });
     els.input.focus();
+    window.ScratchpadEditorFit.revealCaret();
   }
 
   /**

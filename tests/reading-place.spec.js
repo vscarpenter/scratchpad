@@ -76,13 +76,19 @@ test('a reload opens the note where you left it', async ({ page }) => {
   await expect.poll(() => card.evaluate((el) => el.scrollTop)).toBeGreaterThan(400);
 });
 
+// The card scrolls in both modes; the field grows with its text.
+/** @param {import('@playwright/test').Page} page */
+function cardScroll(page) {
+  return page.locator('.editor-card').evaluate((el) => el.scrollTop);
+}
+
 async function rememberEditPlace(page, offset) {
   const editor = page.locator('#note-editor');
   await editor.evaluate((el, pos) => {
     const field = /** @type {HTMLTextAreaElement} */ (el);
     field.focus();
     field.setSelectionRange(pos, pos);
-    field.scrollTop = 150;
+    /** @type {HTMLElement} */ (document.querySelector('.editor-card')).scrollTop = 150;
   }, offset);
   // Firefox scrolls a focused caret into view on a later frame. Put the
   // scroll back after that, which is the position a reader can actually keep.
@@ -92,10 +98,9 @@ async function rememberEditPlace(page, offset) {
         requestAnimationFrame(() => requestAnimationFrame(resolve));
       }),
   );
-  await editor.evaluate((el) => {
-    const field = /** @type {HTMLTextAreaElement} */ (el);
-    field.scrollTop = 150;
-    field.dispatchEvent(new Event('scroll'));
+  await page.locator('.editor-card').evaluate((el) => {
+    el.scrollTop = 150;
+    el.dispatchEvent(new Event('scroll'));
     document.dispatchEvent(new Event('selectionchange'));
   });
   return editor;
@@ -106,8 +111,8 @@ test('editing remembers the caret and the edit scroll', async ({ page }) => {
   await page.locator('#edit-btn').click();
   const offset = LONG.indexOf('Paragraph 40');
   const editor = await rememberEditPlace(page, offset);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeLessThan(220);
+  await expect.poll(() => cardScroll(page)).toBeGreaterThan(100);
+  await expect.poll(() => cardScroll(page)).toBeLessThan(220);
   await page.locator('#save-btn').click();
   await expect(page.locator('#save-btn')).toBeHidden();
   await openNote(page, 'short');
@@ -115,14 +120,14 @@ test('editing remembers the caret and the edit scroll', async ({ page }) => {
   await page.locator('#note-editor').evaluate((el) => {
     const field = /** @type {HTMLTextAreaElement} */ (el);
     field.setSelectionRange(0, 0);
-    field.scrollTop = 0;
+    /** @type {HTMLElement} */ (document.querySelector('.editor-card')).scrollTop = 0;
   });
   await page.locator('#save-btn').click();
   await openNote(page, 'long');
   await page.locator('#edit-btn').click();
   await expect.poll(() => editor.evaluate((el) => /** @type {HTMLTextAreaElement} */ (el).selectionStart)).toBe(offset);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
-  await expect.poll(() => editor.evaluate((el) => el.scrollTop)).toBeLessThan(220);
+  await expect.poll(() => cardScroll(page)).toBeGreaterThan(100);
+  await expect.poll(() => cardScroll(page)).toBeLessThan(220);
 });
 
 test('the first edit still starts at the top', async ({ page }) => {
