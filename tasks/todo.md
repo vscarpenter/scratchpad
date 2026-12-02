@@ -30,9 +30,10 @@ starts the phase at its ceiling.
 - [x] 2.6 "Unfiled" names notes outside any folder (108ef55), the palette
       reads a leading > (955885b), and wide screens keep one list header
       row (7fe9196). Desktop view switches now start a fresh search.
-- [ ] 2.1 The editor grows with its text, and Edit starts where you were
-      reading.
-- [ ] About mockup redrawn from v5 to v6.
+- [x] 2.1 The field grows with its text and the stage scrolls (5a9e5b9),
+      Edit starts where you were reading (52a7cee), and the focus ring
+      clears the text (2a5afb4).
+- [x] About mockup redrawn from v5 to v6 (f53b8bc).
 - [ ] 2.4 Backup chip in the layout flow, neutral until there's writing,
       and an Export button that exports.
 - [ ] 2.8 Footer out of the app shell.
