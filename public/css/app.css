@@ -6037,9 +6037,8 @@ body:not(.page-privacy) {
   accent-color: var(--accent);
 }
 
-/* Slim finishing strip under the shell: the page ends on purpose instead of
-   the columns shearing off at the viewport edge. Site links, then the quiet
-   version/deploy meta. */
+/* Slim finishing strip at the foot of a shared note: site links, then the
+   quiet version and deploy meta. The app keeps these in its About dialog. */
 .shell-foot {
   flex: none;
   display: flex;
