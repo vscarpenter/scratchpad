@@ -1,3 +1,25 @@
+# Roadmap Phase 3: fast at 10,000 notes, items 3.0 to 3.6 (2026-12-01)
+
+Branch: `perf/phase-3-small-wins`. Tier: Standard for each item; Vinny
+asked for 3.0 to 3.6 on 2026-12-01. 3.7 to 3.9 move code into modules and
+need a spec and design approval first. Each item is measured with the
+benchmark before and after, at 10,000 notes, where all the budgets fail.
+
+Before, on `main` at 6372b6e: cold load 1,349 ms, open a note 1,270 ms,
+slowest search 3,555 ms, list re-render 1,140 ms, save 1,291 ms.
+
+- [x] 3.0 `npm run bench:scale` runs the review's benchmark from the repo,
+      with the scorecard's budgets at 2,000 and 10,000 notes.
+- [x] 3.1 and 3.2 An empty search box searches nothing, and a render
+      searches once. Two count tests failed first. After: cold load 967 ms,
+      open 933 ms, search 2,500 ms, re-render 760 ms, save 941 ms.
+- [ ] 3.4 Date formatters made once.
+- [ ] 3.5 Trash purge through the `deletedAt` index.
+- [ ] 3.6 `defer` on every script tag.
+- [ ] 3.3 No forced layout after the list rebuild. The evidence moved:
+      2.7's `ListKeys.settle()` now forces it first, through
+      `getClientRects()` on every row, before `hold()` reads `scrollTop`.
+
 # Follow-up to #51: a blank note keeps another tab's draft (2026-12-01)
 
 Branch: `fix/blank-note-keeps-drafts`, from `main` after #51 merged.
@@ -26,12 +48,7 @@ alone. Returning null on that error would let the poll retry.
 
 ## Resuming From Here
 
-- Done: Phase 2 merged as #51 (6b1ab2c). The fix for the blank-note
-  draft loss is committed on `fix/blank-note-keeps-drafts`, not pushed.
-- Next: with Vinny's go-ahead, push and open the PR. A reply to Codex's
-  comment on #51 waits on him too. `/release-prep` stays his call, and
-  this fix should ship in the same release as Phase 2.
-- Blockers: none.
+- Done: merged as #52 (6372b6e), and Codex's comment on #51 has a reply.
 - Assumptions: any draft row keeps a new note, even an empty one, since
   keeping an extra Untitled note costs less than losing text.
 

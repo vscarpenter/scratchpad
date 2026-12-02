@@ -549,18 +549,6 @@
     return 'Untitled note';
   }
 
-  function formatTimestamp(ms) {
-    const d = new Date(ms || now());
-    const today = new Date();
-    const sameDay =
-      d.getFullYear() === today.getFullYear() &&
-      d.getMonth() === today.getMonth() &&
-      d.getDate() === today.getDate();
-    if (sameDay) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const sameYear = d.getFullYear() === today.getFullYear();
-    return d.toLocaleDateString([], sameYear ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' });
-  }
-
   function formatFullTimestamp(ms) {
     return new Date(ms || now()).toLocaleString([], {
       year: 'numeric',
@@ -1329,10 +1317,17 @@
       (state.view !== 'active' || !state.pinnedOnly || note.pinned));
   }
 
+  // A render asks for these results up to three times, so they last until the task ends.
+  // renderAll starts fresh, and the key notices a filter or note list that changes midway.
+  let searchMemo = null;
   function currentSearchResults() {
+    const key = [state.notes, state.search, state.tagFilter, state.view, state.pinnedOnly, state.folders];
+    if (searchMemo && key.every((part, i) => part === searchMemo.key[i])) return searchMemo.results;
     // Unfiled notes also answer to folder:notes, their name before 2.6.
     const folderNameOf = (note) => (noteFolderId(note) ? folderDisplayName(noteFolderId(note)) : 'Unfiled notes');
-    return Search.searchNotes(tagFilteredNotes(), state.search.trim(), { folderNameOf });
+    searchMemo = { key, results: Search.searchNotes(tagFilteredNotes(), state.search.trim(), { folderNameOf }) };
+    queueMicrotask(() => { searchMemo = null; });
+    return searchMemo.results;
   }
   function filteredNotes() {
     return state.search.trim() ? currentSearchResults().results.map((result) => result.note) : tagFilteredNotes();
@@ -1409,7 +1404,8 @@
 
   function renderSidebar() {
     const searching = !!state.search.trim();
-    const searchResults = currentSearchResults();
+    // An empty box lists notes without searching them.
+    const searchResults = searching ? currentSearchResults() : null;
     const filtered = searching ? searchResults.results.map((result) => result.note) : filteredNotes();
     const sorted = searching ? filtered : sortNotes(filtered);
     const children = [];
@@ -2500,6 +2496,7 @@
   }
 
   function renderAll() {
+    searchMemo = null;
     ensureSelectionForView();
     window.ScratchpadBlankNote.settle();
     renderSidebar();
