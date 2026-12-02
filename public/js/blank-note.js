@@ -6,7 +6,8 @@
 'use strict';
 {
   /** @typedef {Record<string, any> & { id: string, title: string, body: string, createdAt: number, updatedAt: number }} Note */
-  /** @typedef {{ state: { notes: Note[], selectedId: string | null }, uuid(): string, now(): number, deleteNoteRecord(id: string): Promise<unknown> }} Deps */
+  /** @typedef {(stored: Note | undefined, draft: unknown) => boolean} DeleteGuard */
+  /** @typedef {{ state: { notes: Note[], selectedId: string | null }, uuid(): string, now(): number, deleteNoteRecord(id: string, onlyIf: DeleteGuard): Promise<unknown>, refreshNoteFromDatabase(id: string, deleted: boolean): Promise<unknown> }} Deps */
   /** @typedef {{ init(deps: Deps): void, create(folderId: string | null): Note, settle(): void }} BlankNoteApi */
   /** @typedef {{ noteChanged(note: { id: string }): void }} LinkedFolderApi */
   /** @typedef {Window & typeof globalThis & { ScratchpadBlankNote?: BlankNoteApi, ScratchpadLinkedFolder?: LinkedFolderApi }} BlankNoteWindow */
@@ -48,11 +49,16 @@
    */
   const untouched = (note) => !note.title && !note.body && note.updatedAt === note.createdAt;
 
-  /** @param {Deps} api @param {string} id */
+  /**
+   * This tab's copy can lag: another tab may have saved the note or left a draft in it.
+   * The delete checks the stored note and draft itself, and a kept note returns to the list.
+   * @param {Deps} api @param {string} id
+   */
   async function discard(api, id) {
     try {
-      await api.deleteNoteRecord(id);
-      // The linked folder finds no stored note and removes any file it wrote.
+      await api.deleteNoteRecord(id, (stored, draft) => !!stored && untouched(stored) && !draft);
+      await api.refreshNoteFromDatabase(id, false);
+      // A deleted note's file goes with it; a kept note's file stays in step.
       if (root.ScratchpadLinkedFolder) root.ScratchpadLinkedFolder.noteChanged({ id });
     } catch (error) {
       console.warn('Scratchpad could not discard a blank note.', error);

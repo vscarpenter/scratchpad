@@ -378,9 +378,8 @@
     }
   }
 
-  async function deleteNoteRecord(noteId) {
-    await DB.deleteNoteEverywhere(noteId);
-    broadcastChange({ type: 'note-deleted', noteId });
+  async function deleteNoteRecord(noteId, onlyIf) {
+    if (await DB.deleteNoteEverywhere(noteId, onlyIf)) broadcastChange({ type: 'note-deleted', noteId });
   }
 
   async function refreshNoteFromDatabase(noteId, deleted) {
@@ -5843,7 +5842,7 @@
       return matches.length ? matches[0].id : null;
     });
     window.ScratchpadNotePatch.init({ DB, normalize: normalizeNote });
-    window.ScratchpadBlankNote.init({ state, uuid, now, deleteNoteRecord });
+    window.ScratchpadBlankNote.init({ state, uuid, now, deleteNoteRecord, refreshNoteFromDatabase });
     initCrossTabSync();
     if (window.ScratchpadFind) window.ScratchpadFind.init({ editor: els.editor, onToast: toast });
     window.ScratchpadDrafts.init({ DB, state, els, getNote, isTrashed, now, openDialog, closeDialog, formatFullTimestamp, renderEditor, renderAll, toast,

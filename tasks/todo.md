@@ -1,6 +1,43 @@
+# Follow-up to #51: a blank note keeps another tab's draft (2026-12-01)
+
+Branch: `fix/blank-note-keeps-drafts`, from `main` after #51 merged.
+Tier: Standard. Codex flagged it on #51 as P1, and the code bore it out.
+2.3 judged a new note blank from this tab's memory, but another tab's
+unsaved typing lives in the drafts store, and the delete took both.
+
+- [x] Red: two new tests in `blank-note.spec.js` failed first. In one,
+      another tab types in the note. In the other, a save reaches storage
+      before this tab hears about it.
+- [x] Fix: `DB.deleteNoteEverywhere(noteId, onlyIf)` reads the stored note
+      and its draft inside the delete's own transaction. `blank-note.js`
+      deletes a note only if it's still blank in storage with no draft, then
+      reads it again so a kept note returns to the list. `deleteNoteRecord`
+      broadcasts only a delete that happened. `getRevisions` now uses the
+      existing `tx` helper, which pays for the new lines under `db.js`'s
+      ceiling of 418.
+- [x] Verify: Chromium 814 passed and WebKit 781 passed, one browser per
+      run with no retries, and `npm run verify` passes at 47.57% coverage.
+
+Follow-up: `linked-folder.spec.js`'s `opfs` read helper throws
+`NotReadableError` when the app writes the file between `getFile()` and
+`text()`, and `expect.poll` doesn't retry a thrown error. It failed once at
+line 129 while Chromium and WebKit ran side by side, then passed 20 of 20
+alone. Returning null on that error would let the poll retry.
+
+## Resuming From Here
+
+- Done: Phase 2 merged as #51 (6b1ab2c). The fix for the blank-note
+  draft loss is committed on `fix/blank-note-keeps-drafts`, not pushed.
+- Next: with Vinny's go-ahead, push and open the PR. A reply to Codex's
+  comment on #51 waits on him too. `/release-prep` stays his call, and
+  this fix should ship in the same release as Phase 2.
+- Blockers: none.
+- Assumptions: any draft row keeps a new note, even an empty one, since
+  keeping an extra Untitled note costs less than losing text.
+
 # Roadmap Phase 2: the writing loop (2026-12-01)
 
-Branch: `feat/writing-loop`. It was stacked on `fix/data-loss-paths` because
+Merged as #51 (6b1ab2c). Branch: `feat/writing-loop`. It was stacked on `fix/data-loss-paths` because
 both change `app.js` heavily, and it was rebased onto `main` once #50 merged.
 
 Tiers: Standard for 2.2, 2.3, 2.4, 2.8, 2.9, 2.10, 2.11, and 2.12, built
