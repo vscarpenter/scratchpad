@@ -23,6 +23,16 @@ starts the phase at its ceiling.
       the guide's em dashes (2aabf50). The About mockup moved into the
       spec. 2.2 must also fix the guide's "Edit button (or saving) switches
       between them" once Cmd+S keeps you in the editor.
+- [x] 2.7 Arrow keys and j/k move through the note list, which is one Tab
+      stop, and list tag chips left the tab order (8009e3c).
+- [x] 2.5 More notes fit: plain previews, the time on every title line, a
+      remembered calendar, and a narrower calendar on tablets (66bd31f).
+- [x] 2.6 "Unfiled" names notes outside any folder (108ef55), the palette
+      reads a leading > (955885b), and wide screens keep one list header
+      row (7fe9196). Desktop view switches now start a fresh search.
+- [ ] 2.1 The editor grows with its text, and Edit starts where you were
+      reading.
+- [ ] About mockup redrawn from v5 to v6.
 - [ ] 2.4 Backup chip in the layout flow, neutral until there's writing,
       and an Export button that exports.
 - [ ] 2.8 Footer out of the app shell.
