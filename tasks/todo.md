@@ -1,39 +1,61 @@
-# Roadmap Phase 0: fast and binding CI (2026-12-01)
+# Roadmap Phase 1: close the data-loss paths (2026-12-01)
 
-Tier: Standard. Config in two files plus docs, easy to revert, and
-`tasks/roadmap.md` is the plan. Vinny took every recommendation in the
-roadmap's Decisions section and asked to start Phase 0.
+Tier: Standard for 1.2 to 1.8, Non-trivial for 1.1 (spec in
+`tasks/spec.md`, approved by Vinny on 2026-12-01). Branch:
+`fix/data-loss-paths`. Ships as a 5.0.x patch through `/release-prep`.
 
-- [x] 0.4 Installed the browser builds Playwright 1.62.1 pins (Chromium 1234,
-      Firefox 1538, WebKit 2336). All three were missing.
-- [x] 0.3 UTC and en-US for every test, with Node's `TZ` pinned to match
-      (9ae42bc).
-- [x] 0.1 Parallel browser jobs with two workers, WebKit in two shards,
-      superseded PR runs cancelled, docs-only changes skip the browser jobs,
-      reports upload on failure, and one `Quality gate` job (6ca7bc8).
-- [ ] 0.1 follow-up: read the first real run's job times. The target is
-      under 15 minutes for the slowest job.
-- [ ] 0.2 Ruleset, after the CI branch merges (decision 2).
+- [x] 1.4 Every single-record write resolves on commit (963aed0).
+- [x] 1.2, 1.3, and the rest of 1.4: `drafts.js` writes at least every 2 s,
+      flushes on page hide, warns before leaving unsaved edits, offers any
+      draft that differs, flags a stale one for Save's conflict check, and
+      marks failed draft writes and full storage (905eb19).
+- [x] 1.1 Metadata writes through one read-patch-write transaction in
+      `note-patch.js` (spec 58f58f6; build dfd5ec4 and a3fe49b).
+- [x] 1.7 Each housekeeping step fails on its own, and a closed connection
+      reopens on the next call (7039b96). Housekeeping still runs before the
+      load; see the ledger for why.
+- [x] 1.5 Import replace snapshots each overwritten note (590b73f).
+- [x] 1.8 Sanitizer hardening and a hostile-content test (b13bfdf).
+- [x] 1.6 Persistent storage after the first save, and only JSON or
+      encrypted exports count as a backup (8147e80).
+- [x] 1.6 Safari notice, approved by Vinny as proposed (828f3e7). An
+      installed web app starts with no notes, so the copy says to export
+      first.
+- [x] Ratchet: `app.js` ceiling 5950 to 5909, legacy long functions 99 to
+      98, and the stale `daily-note.spec.js` exception removed (41e5f22).
+
+Follow-ups for later phases:
+
+- WebKit takes over 36 s to lay out one 2 MB unbroken token, so a Safari
+  user who pastes a big base64 blob would freeze the tab. #49 only
+  keeps the test fixture word-broken.
+- 1.5 reads the snapshots just before the import transaction, not inside
+  it, because `db.js` is at its ceiling. A save from another tab in that
+  gap can still be replaced without a snapshot. Moving `importRecords` out
+  of `db.js` (3.8) closes it.
+- The Safari notice skips Chrome, Firefox, Edge, and Opera on iOS. They
+  run WebKit and may share the 7-day cap, but the copy names Safari.
+- CI's apt mirrors are slow even on `ubuntu-24.04`: on #49's green run,
+  webkit 2/2 spent 16 min 57 s fetching 137 MB of Playwright's system
+  packages and 5.4 min on tests. Running the browser jobs in
+  `mcr.microsoft.com/playwright:v1.62.1-noble` would skip apt entirely.
+- The browser coverage floor is 39.0% and the suite measured 46.22% locally.
+  Raise it once CI reports its own number.
 
 ## Resuming From Here
 
-- Done: 0.1, 0.3, and 0.4 on branch `ci/fast-binding-checks`, four commits
-  ahead of main. `bun run verify` passes. With `CI=1`, all three browsers
-  pass locally; WebKit had 10 tests pass only on retry, all layout or timing
-  (roadmap 4.6).
-- Next: Vinny runs `gh auth login -h github.com` (the stored token is
-  invalid), then push the branch and open the PR with his go-ahead. When
-  the `Quality gate` check is green and the PR merges, update ruleset
-  20856241 (`main-protection`): read it with
-  `gh api repos/vscarpenter/scratchpad/rulesets/20856241`, keep its
-  conditions, and PUT rules for deletion, non_fast_forward, pull_request
-  (0 approvals), and required_status_checks (`Quality gate`, integration
-  15368, not strict), with bypass actor RepositoryRole 5 in
-  `pull_request` mode. Then Phase 1.
-- Blockers: `gh` is logged out. `actionlint` couldn't run here, so the
-  first CI run is the workflow's real check.
-- Assumptions: two workers per job fits a four-core runner; the WebKit
-  split comes from scaling local times onto the last CI run.
+- Done: Phase 1 is built and committed on `fix/data-loss-paths` (963aed0 to
+  41e5f22), not pushed. Vinny merged #49 on 2026-12-01, and the branch is
+  rebased onto it; `tasks/lessons.md` kept both sides. After the rebase, all
+  three browsers pass with `CI=1` and none flaky: Chromium 751, Firefox 737,
+  WebKit 719.
+- Next: with Vinny's go-ahead, push and open the Phase 1 PR. Its description
+  is drafted in the session scratchpad as `phase1-pr-body.md`. Then
+  `/release-prep` for the 5.0.x patch is Vinny's call.
+- Blockers: pushing this branch and opening its PR wait on Vinny.
+- Assumptions: the linked-folder check needs no update. The two lines
+  1.6 added to `saveCurrent` touch only localStorage, the storage API, and
+  a toast, none of which `world.mjs` models.
 
 # Colorize pass: Indigo marks where you are (2026-11-12)
 

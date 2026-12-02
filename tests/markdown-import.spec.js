@@ -36,6 +36,7 @@ test.describe('Markdown import', () => {
     await expect(page.locator('#import-preview-counts')).toContainText('2');
     await expect(page.locator('#confirm-import')).toHaveText('Import 2 notes');
     await page.locator('#confirm-import').click();
+    await expect(page.locator('#import-preview-dialog')).toBeHidden();
 
     const imported = await page.evaluate(async () =>
       (await window.ScratchpadDB.getAll())

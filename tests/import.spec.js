@@ -269,9 +269,12 @@ test.describe('import — validation and conflicts', () => {
           release = () => originalImportRecords(notes, revisions, revisionLimit).then(resolve, reject);
         });
       /** @type {any} */ (window).__releaseImportRecords = () => release && release();
+      /** @type {any} */ (window).__importRecordsPending = () => !!release;
     });
 
     await page.locator('#confirm-import').click();
+    await expect(page.locator('#confirm-import')).toBeDisabled();
+    await page.waitForFunction(() => /** @type {any} */ (window).__importRecordsPending());
     await expect(page.locator('#confirm-import')).toBeDisabled();
 
     await page.evaluate(() => /** @type {any} */ (window).__releaseImportRecords());
@@ -313,5 +316,53 @@ test.describe('import — validation and conflicts', () => {
     }));
     expect(stored.notes).toEqual([]);
     expect(stored.revisions).toEqual([]);
+  });
+});
+
+/** @param {import('@playwright/test').Page} page @param {object} note @param {string} [mode] */
+async function importOver(page, note, mode) {
+  await importJson(page, { notes: [note] });
+  await expect(page.locator('#import-preview-dialog')).toBeVisible();
+  if (mode) await page.locator(`input[name="import-conflict-mode"][value="${mode}"]`).check();
+  await page.locator('#confirm-import').click();
+  await expect(page.locator('#import-preview-dialog')).toBeHidden();
+}
+
+/** @param {import('@playwright/test').Page} page @param {string} id */
+const revisionBodies = (page, id) =>
+  page.evaluate(async (noteId) => (await window.ScratchpadDB.getRevisions(noteId)).map((r) => r.body), id);
+
+/** Writes to IndexedDB with no broadcast, as another tab whose message was missed. @param {import('@playwright/test').Page} page */
+const putBehindThisTab = (page, note) =>
+  page.evaluate(async (record) => {
+    const t = Date.now();
+    await window.ScratchpadDB.put({ tags: [], pinned: false, createdAt: t, updatedAt: t, deletedAt: null, ...record });
+  }, note);
+
+const REPLACEMENT = { id: 'same-id', title: 'Imported replacement', body: 'New body', tags: [] };
+
+test.describe('import — History keeps the text an import replaces', () => {
+  test.beforeEach(({ page }) => seedRawNotes(page, [{ id: 'same-id', title: 'Existing note', body: 'Old body' }]));
+
+  test('a replaced note keeps its old text in History', async ({ page }) => {
+    await importOver(page, REPLACEMENT, 'replace');
+    expect(await revisionBodies(page, 'same-id')).toEqual(['Old body']);
+  });
+
+  test('History gets the stored text, not the copy in this tab', async ({ page }) => {
+    await putBehindThisTab(page, { id: 'same-id', title: 'Existing note', body: 'Saved in another tab' });
+    await importOver(page, REPLACEMENT, 'replace');
+    expect(await revisionBodies(page, 'same-id')).toEqual(['Saved in another tab']);
+  });
+
+  test('an identical replacement adds no History entry', async ({ page }) => {
+    await importOver(page, { ...REPLACEMENT, title: 'Existing note', body: 'Old body' }, 'replace');
+    expect(await revisionBodies(page, 'same-id')).toEqual([]);
+  });
+
+  test('a note this tab never saw keeps its text in History', async ({ page }) => {
+    await putBehindThisTab(page, { id: 'unseen-id', title: 'Unseen', body: 'Made in another tab' });
+    await importOver(page, { ...REPLACEMENT, id: 'unseen-id' });
+    expect(await revisionBodies(page, 'unseen-id')).toEqual(['Made in another tab']);
   });
 });

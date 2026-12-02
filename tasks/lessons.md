@@ -273,3 +273,24 @@
   so a size-limit fixture built from `'x'.repeat(...)` turns a 1-second test
   into a CI timeout. The native backup round trip took 36 s locally and over
   90 s on CI that way, and 1.5 s with spaces. Build large fixtures from words.
+- Write a note's metadata through `ScratchpadNotePatch.patch`, which reads
+  the stored record and changes only the action's fields in one
+  transaction. Never write a copy from memory back whole: a tab with
+  unsaved edits skips cross-tab refreshes, so its copy can be older than
+  what another tab saved.
+- Startup renders once. Loading notes before housekeeping needed a second
+  render, and that render replaced elements tests had already located (2 of
+  84 runs failed). Isolate each housekeeping step instead, so one failure
+  can't hide the notes.
+- Rendering a note must send zero requests, and "same origin" isn't a safe
+  exception: a same-origin image path can reach `/api/share/`. Filters keyed
+  on `[src]` also miss `background` and `poster`, which fetch on their own.
+- A test that reads IndexedDB right after clicking an action can pass only
+  because the write happened to start in the same tick. Wait for a UI
+  signal that the action finished, such as its dialog closing.
+- To prove a test written after its fix would have caught the bug, extract
+  the old commit with `git archive <sha> | tar -x -C <dir>`, symlink
+  `node_modules`, and run the new spec there on another port.
+- Playwright's WebKit and the iPhone 13 preset both report a Safari user
+  agent. UI gated on Safari needs a `storageState` preset in
+  `playwright.config.js` so it stays out of every other spec.

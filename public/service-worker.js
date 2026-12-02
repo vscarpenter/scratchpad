@@ -67,6 +67,8 @@
     '/public/js/shortcuts-sheet.js',
     '/public/js/outline.js',
     '/public/js/reading-place.js',
+    '/public/js/drafts.js',
+    '/public/js/note-patch.js',
     '/public/js/revision-diff.js',
     '/public/js/app.js',
   ];

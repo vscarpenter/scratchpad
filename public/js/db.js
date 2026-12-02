@@ -51,6 +51,10 @@
           db.close();
           dbPromise = null;
         };
+        // The browser can close a failing connection itself. Reopen on the next call.
+        db.onclose = () => {
+          dbPromise = null;
+        };
         if (settled) {
           // Late success after onblocked already rejected: nobody holds this
           // promise anymore, so just release the connection.
@@ -92,6 +96,20 @@
     });
   }
 
+  // Resolve a write only once its transaction commits. A request can succeed
+  // and the commit still abort, and the caller has to hear about that.
+  async function write(storeName, operation) {
+    const db = await open();
+    const t = db.transaction(storeName, 'readwrite');
+    const request = operation(t.objectStore(storeName));
+    await transactionDone(t);
+    return request.result;
+  }
+
+  function isQuotaError(error) {
+    return !!error && error.name === 'QuotaExceededError';
+  }
+
   async function getAll() {
     const store = await tx(STORES.notes, 'readonly');
     return reqToPromise(store.getAll());
@@ -102,9 +120,8 @@
     return reqToPromise(store.get(id));
   }
 
-  async function put(note) {
-    const store = await tx(STORES.notes, 'readwrite');
-    return reqToPromise(store.put(note));
+  function put(note) {
+    return write(STORES.notes, (store) => store.put(note));
   }
 
   // Compare-and-put in one transaction: the write commits only when the
@@ -127,14 +144,12 @@
     return committed;
   }
 
-  async function remove(id) {
-    const store = await tx(STORES.notes, 'readwrite');
-    return reqToPromise(store.delete(id));
+  function remove(id) {
+    return write(STORES.notes, (store) => store.delete(id));
   }
 
-  async function clear() {
-    const store = await tx(STORES.notes, 'readwrite');
-    return reqToPromise(store.clear());
+  function clear() {
+    return write(STORES.notes, (store) => store.clear());
   }
 
   async function bulkPut(notes) {
@@ -150,14 +165,12 @@
     return reqToPromise(store.get(noteId));
   }
 
-  async function putDraft(draft) {
-    const store = await tx(STORES.drafts, 'readwrite');
-    return reqToPromise(store.put(draft));
+  function putDraft(draft) {
+    return write(STORES.drafts, (store) => store.put(draft));
   }
 
-  async function removeDraft(noteId) {
-    const store = await tx(STORES.drafts, 'readwrite');
-    return reqToPromise(store.delete(noteId));
+  function removeDraft(noteId) {
+    return write(STORES.drafts, (store) => store.delete(noteId));
   }
 
   async function getAllDrafts() {
@@ -170,14 +183,12 @@
     return reqToPromise(store.getAll());
   }
 
-  async function putFolder(folder) {
-    const store = await tx(STORES.folders, 'readwrite');
-    return reqToPromise(store.put(folder));
+  function putFolder(folder) {
+    return write(STORES.folders, (store) => store.put(folder));
   }
 
-  async function removeFolder(id) {
-    const store = await tx(STORES.folders, 'readwrite');
-    return reqToPromise(store.delete(id));
+  function removeFolder(id) {
+    return write(STORES.folders, (store) => store.delete(id));
   }
 
   async function bulkPutFolders(folders) {
@@ -202,9 +213,8 @@
     });
   }
 
-  async function putRevision(revision) {
-    const store = await tx(STORES.revisions, 'readwrite');
-    return reqToPromise(store.put(revision));
+  function putRevision(revision) {
+    return write(STORES.revisions, (store) => store.put(revision));
   }
 
   async function pruneRevisions(noteId, keep) {
@@ -327,14 +337,12 @@
     return reqToPromise(store.getAll());
   }
 
-  async function putShare(share) {
-    const store = await tx(STORES.shares, 'readwrite');
-    return reqToPromise(store.put(share));
+  function putShare(share) {
+    return write(STORES.shares, (store) => store.put(share));
   }
 
-  async function removeShare(id) {
-    const store = await tx(STORES.shares, 'readwrite');
-    return reqToPromise(store.delete(id));
+  function removeShare(id) {
+    return write(STORES.shares, (store) => store.delete(id));
   }
 
   async function removeSharesForNote(noteId) {
@@ -404,5 +412,6 @@
     tx,
     reqToPromise,
     transactionDone,
+    isQuotaError,
   };
 })();
