@@ -104,7 +104,7 @@ test.describe('folder switcher', () => {
     await page.reload();
     await expect(page.locator('#folder-switcher-label')).toHaveText('Work');
     await expect(page.locator('.note-row')).toContainText('Work only');
-    await page.locator('#home-view').click();
+    await page.locator('#nav-home').click();
     await expect(page.locator('.note-row')).toHaveCount(2);
   });
 

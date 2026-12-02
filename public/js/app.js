@@ -1350,12 +1350,16 @@
     if (!els.folderNavigation) return;
     const showNavigation = state.view !== 'trash';
     els.folderNavigation.hidden = !showNavigation;
+    // Wide screens move the switcher into the title row, where Trash shows a plain title instead.
+    els.folderSwitcherBtn.parentElement.hidden = !showNavigation;
+    document.querySelector('.list-title-trash').hidden = showNavigation;
     els.newFolderMenuBtn.hidden = state.view === 'archive';
     normalizeFolderView();
     const atHome = !state.folderViewId;
     els.homeView.classList.toggle('is-active', atHome);
     els.homeView.setAttribute('aria-pressed', atHome ? 'true' : 'false');
     els.folderSwitcherLabel.textContent = folderViewName();
+    if (!state.folderViewId && window.ScratchpadListHead.isWide()) els.folderSwitcherLabel.textContent = els.viewMenuLabel.textContent;
     els.folderSwitcherBtn.classList.toggle('is-active', !atHome);
     els.folderSwitcherBtn.setAttribute('aria-pressed', atHome ? 'false' : 'true');
     els.folderSwitcherNew.hidden = state.view === 'archive';
@@ -5414,6 +5418,7 @@
     els.search.addEventListener('input', onSearch);
     window.ScratchpadSwipeRow.attach(els.noteList, { describe: swipeSidesFor, onAction: runSwipeAction });
     window.ScratchpadListKeys.init(els.noteList, els.search);
+    window.ScratchpadListHead.init(() => { closeListMenu(); viewMenuController.close(); closeFolderSwitcher(); renderAll(); });
     SearchView.bindKeyboard({
       input: els.search,
       list: els.noteList,

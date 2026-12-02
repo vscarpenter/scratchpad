@@ -25,6 +25,7 @@
     "public/js/templates.js",
     "public/js/search-view.js",
     "public/js/list-keys.js",
+    "public/js/list-head.js",
     "public/js/command-bar.js",
     "public/js/shared-copy.js",
     "public/js/toast.js",

@@ -184,8 +184,11 @@ async function seedShareRow(page, noteId, shareId) {
 
 // Presses and holds a hold-to-confirm button past its 1,000 ms threshold, the
 // way a person would. A plain click on these buttons must not confirm.
+// Wide screens reach Settings and the views from the navigation; phones keep the list's own controls.
+const isWide = (page) => (page.viewportSize()?.width ?? 0) >= 768;
+
 async function openSettings(page) {
-  await page.locator('#open-settings').click();
+  await page.locator(isWide(page) ? '#nav-settings' : '#open-settings').click();
   await expect(page.locator('#settings-dialog')).toHaveAttribute('open', '');
 }
 
@@ -198,8 +201,13 @@ async function holdToConfirm(page, selector, ms = 1150) {
 
 // The Notes / Archive / Trash views live in the "Notes" heading menu.
 const VIEW_ITEMS = { active: '#active-notes-view', archive: '#archive-view', trash: '#trash-view' };
+const NAV_ITEMS = { active: '#nav-notes', archive: '#nav-archive', trash: '#nav-trash' };
 
 async function switchView(page, view) {
+  if (isWide(page)) {
+    await page.locator(NAV_ITEMS[view]).click();
+    return;
+  }
   await page.locator('#view-menu-btn').click();
   await page.locator(VIEW_ITEMS[view]).click();
 }

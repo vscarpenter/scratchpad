@@ -205,7 +205,9 @@ test.describe('Archive lifecycle', () => {
     expect(note.updatedAt).toBe(updatedAt);
   });
 
+  // Only the phone view menu carries a query into another view; the wide navigation starts fresh.
   test('search remains scoped to the selected lifecycle while its query persists', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await seedRawNotes(page, [
       { id: 'search-active', title: 'Needle active', body: 'Working' },
       { id: 'search-archive', title: 'Needle archived', body: 'Reference', archivedAt: Date.now() },

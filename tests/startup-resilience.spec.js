@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require('@playwright/test');
-const { seedRawNotes } = require('./helpers');
+const { seedRawNotes, switchView } = require('./helpers');
 
 const DATABASE_ERROR = 'could not open its local database';
 
@@ -51,8 +51,7 @@ test('expired Trash leaves memory as well as the database', async ({ page }) => 
   await seedRawNotes(page, [{ id: 'kept', title: 'Kept note', body: 'Still here.' }]);
   await putExpiredTrash(page);
   await page.reload();
-  await page.locator('#view-menu-btn').click();
-  await page.locator('#trash-view').click();
+  await switchView(page, 'trash');
   await expect(page.locator('.note-row')).toHaveCount(0);
   expect(await page.evaluate(() => window.ScratchpadDB.get('old-trash'))).toBeUndefined();
 });

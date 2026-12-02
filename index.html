@@ -81,6 +81,7 @@
               <span class="brand-name">Scratchpad</span>
             </h1>
             <div class="chronicle-sidebar-heading">
+              <span class="list-title list-title-trash" hidden>Trash</span>
               <div class="overflow-wrap view-menu-wrap">
                 <button id="view-menu-btn" class="view-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="view-menu">
                   <span class="visually-hidden">View:</span>
@@ -94,8 +95,8 @@
                 </div>
               </div>
               <p class="sidebar-kicker">
-                <span id="note-count">0</span> <span id="note-count-noun">notes</span> ·
-                <span class="accent">all stored locally</span>
+                <span id="note-count">0</span> <span id="note-count-noun">notes</span><span class="sidebar-kicker-local"> ·
+                <span class="accent">all stored locally</span></span>
               </p>
             </div>
             <div class="brand-actions">
@@ -1212,6 +1213,7 @@
   <script src="/public/js/search.js"></script>
   <script src="/public/js/search-view.js"></script>
   <script src="/public/js/list-keys.js"></script>
+  <script src="/public/js/list-head.js"></script>
   <script src="/public/js/command-bar.js"></script>
   <script src="/public/js/dialogs.js"></script>
   <script src="/public/js/editor-format.js"></script>

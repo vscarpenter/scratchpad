@@ -40,6 +40,7 @@
     '/public/js/search.js',
     '/public/js/search-view.js',
     '/public/js/list-keys.js',
+    '/public/js/list-head.js',
     '/public/js/command-bar.js',
     '/public/js/dialogs.js',
     '/public/js/editor-format.js',

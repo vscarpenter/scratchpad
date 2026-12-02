@@ -35,7 +35,7 @@ test.describe('sidebar layout — scroll containment', () => {
     if (!sidebar) throw new Error('sidebar has no bounding box');
     // Every header control must end inside the sidebar's right edge —
     // regression guard for the header actions clipping the About icon.
-    for (const id of ['#view-menu-btn', '#open-settings', '#open-about', '#new-note']) {
+    for (const id of ['#folder-switcher-btn', '#list-menu-btn', '#open-about', '#new-note']) {
       const box = await page.locator(id).boundingBox();
       if (!box) throw new Error(id + ' has no bounding box');
       expect(box.x + box.width, id + ' overflows sidebar').toBeLessThanOrEqual(sidebar.x + sidebar.width + 0.5);
@@ -81,7 +81,7 @@ test.describe('sidebar layout — scroll containment', () => {
     expect(scroll.left).toBe(0);
     expect(scroll.scrollWidth).toBe(scroll.width);
 
-    for (const selector of ['.sidebar-head', '#new-note', '#search', '#list-header']) {
+    for (const selector of ['.sidebar-head', '#new-note', '#search', '#folder-switcher-btn']) {
       const box = await page.locator(selector).boundingBox();
       if (!box) throw new Error(selector + ' has no bounding box');
       expect(box.x, selector + ' is clipped beneath the Chronicle rail').toBeGreaterThanOrEqual(sidebarBox.x - 0.5);
