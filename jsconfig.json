@@ -47,6 +47,8 @@
     "public/js/note-patch.js",
     "public/js/blank-note.js",
     "public/js/revision-diff.js",
+    "scripts/bench-scale.mjs",
+    "scripts/bench-scale/**/*",
     "scripts/quality/**/*.mjs",
     "public/js/share-store.js",
     "public/js/share-manager.js",
