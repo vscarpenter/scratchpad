@@ -5483,7 +5483,6 @@ body:not(.page-privacy) {
      and the switcher names where you are. */
   .view-menu-wrap, #open-settings, .list-header, .sidebar-kicker-local { display: none; }
   .list-title:not([hidden]) { display: block; }
-  .chronicle-sidebar-heading .folder-switcher-wrap { justify-self: start; max-width: 100%; }
   .chronicle-sidebar-heading .folder-switcher-btn { max-width: 100%; height: 34px; margin-left: -8px; padding: 0 8px; gap: 6px; border-radius: 10px; color: var(--ink); font: 650 20px/1 var(--sans); letter-spacing: -0.01em; }
   .chronicle-sidebar-heading .folder-switcher-btn svg { width: 16px; height: 16px; color: var(--text-muted); }
   .chronicle-sidebar-heading .folder-switcher-btn:hover { background: var(--control-fill); }

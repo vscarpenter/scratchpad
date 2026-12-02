@@ -63,6 +63,8 @@ test('crossing 768px moves the controls back', async ({ page }) => {
 });
 
 test('a long folder name shortens instead of crowding the buttons', async ({ page }) => {
+  const fits = () => page.locator('#folder-switcher-label').evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(await fits(), 'a short title shows in full').toBe(true);
   await seedFolders(page, [{ id: 'long', name: 'Quarterly planning notes for the whole platform team' }]);
   await page.locator('#folder-switcher-btn').click();
   await page
