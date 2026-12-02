@@ -94,9 +94,11 @@
 
       <figure class="about-hero-visual" aria-hidden="true">
         <svg class="app-mockup" viewBox="0 0 880 560" xmlns="http://www.w3.org/2000/svg" role="presentation">
-          <!-- frame -->
+          <defs>
+            <clipPath id="mock-window"><rect x="2" y="2" width="876" height="556" rx="14" /></clipPath>
+          </defs>
+          <!-- frame and browser bar -->
           <rect class="mock-frame" x="2" y="2" width="876" height="556" rx="14" />
-          <!-- title bar -->
           <rect class="mock-titlebar" x="2" y="2" width="876" height="38" rx="14" />
           <rect class="mock-titlebar-clip" x="2" y="28" width="876" height="14" />
           <circle class="mock-dot mock-dot-1" cx="22" cy="21" r="5" />
@@ -105,115 +107,208 @@
           <rect class="mock-urlbar" x="220" y="11" width="440" height="20" rx="10" />
           <text class="mock-url" x="440" y="25" text-anchor="middle">notes.vinny.dev</text>
 
-          <!-- divider beneath title bar -->
-          <line class="mock-rule" x1="2" y1="42" x2="878" y2="42" />
+          <g clip-path="url(#mock-window)">
+            <!-- navigation: views, folders, then the rest -->
+            <g data-column="navigation">
+              <rect class="mock-nav" x="2" y="42" width="140" height="516" />
+              <rect class="mock-brand-square" x="14" y="56" width="20" height="20" rx="5" />
+              <path class="mock-brand-lines" d="M19 62h10M19 66h6M19 70h8" />
+              <text class="mock-brand" x="41" y="70">Scratchpad</text>
 
-          <!-- chronology rail: brand, month, five dates ending today -->
-          <rect class="mock-rail" x="2" y="42" width="60" height="516" />
-          <line class="mock-rule" x1="62" y1="42" x2="62" y2="558" />
-          <rect class="mock-brand-square" x="20" y="56" width="24" height="24" rx="6" />
-          <path class="mock-brand-lines" d="M26 63h12M26 68h8M26 73h10" />
-          <text class="mock-meta" x="32" y="104" text-anchor="middle">OCT</text>
-          <text class="mock-day-num" x="32" y="132" text-anchor="middle">27</text>
-          <text class="mock-day-label" x="32" y="143" text-anchor="middle">SUN</text>
-          <text class="mock-day-num" x="32" y="172" text-anchor="middle">28</text>
-          <text class="mock-day-label" x="32" y="183" text-anchor="middle">MON</text>
-          <text class="mock-day-num" x="32" y="212" text-anchor="middle">29</text>
-          <text class="mock-day-label" x="32" y="223" text-anchor="middle">TUE</text>
-          <text class="mock-day-num" x="32" y="252" text-anchor="middle">30</text>
-          <text class="mock-day-label" x="32" y="263" text-anchor="middle">WED</text>
-          <rect class="mock-day-today" x="12" y="276" width="40" height="36" rx="10" />
-          <text class="mock-day-num-today" x="32" y="292" text-anchor="middle">1</text>
-          <text class="mock-day-label-today" x="32" y="304" text-anchor="middle">TODAY</text>
+              <path class="mock-nav-glyph" d="M16.5 96 21 92l4.5 4v5h-9z" />
+              <text class="mock-nav-item" x="34" y="100">Home</text>
+              <rect class="mock-nav-current" x="8" y="109" width="126" height="22" rx="6" />
+              <rect class="mock-nav-glyph mock-nav-glyph-current" x="17" y="115" width="8" height="10" rx="1.5" />
+              <path class="mock-nav-glyph mock-nav-glyph-current" d="M19 118.5h4M19 121.5h4" />
+              <text class="mock-nav-item mock-nav-item-current" x="34" y="124">Notes</text>
+              <rect class="mock-nav-glyph" x="16.5" y="139.5" width="9" height="9" rx="1.5" />
+              <path class="mock-nav-glyph" d="M16.5 142.5h9M19 138v3M23 138v3" />
+              <text class="mock-nav-item" x="34" y="148">Daily Notes</text>
+              <path class="mock-nav-glyph" d="M21 163l1.29 3.22 3.47.23-2.67 2.23.85 3.37L21 170.2l-2.94 1.85.85-3.37-2.67-2.23 3.47-.23z" />
+              <text class="mock-nav-item" x="34" y="172">Pinned</text>
 
-          <!-- note index -->
-          <rect class="mock-sidebar" x="62" y="42" width="240" height="516" />
-          <line class="mock-rule" x1="302" y1="42" x2="302" y2="558" />
+              <text class="mock-nav-heading" x="16" y="208">Folders</text>
+              <path class="mock-nav-glyph" d="M125 205h6M128 202v6" />
+              <circle class="mock-folder-sky" cx="21" cy="226" r="3.5" />
+              <text class="mock-nav-folder" x="34" y="230">Work</text>
+              <circle class="mock-folder-olive" cx="21" cy="250" r="3.5" />
+              <text class="mock-nav-folder" x="34" y="254">Personal</text>
 
-          <!-- header: view menu, settings, about, compose -->
-          <text class="mock-heading" x="78" y="79">Notes</text>
-          <path class="mock-folder-chevron" d="M131 72l4 4 4-4" />
-          <text class="mock-meta" x="78" y="97">12 notes · local-only</text>
-          <circle class="mock-icon-dot" cx="212" cy="75" r="6" />
-          <circle class="mock-icon-dot" cx="212" cy="75" r="2.2" />
-          <circle class="mock-icon-dot" cx="234" cy="75" r="6" />
-          <path class="mock-icon-line" d="M234 72.4h.01M233 75h1v3h1" />
-          <rect class="mock-primary" x="250" y="60" width="36" height="30" rx="8" />
-          <path class="mock-compose-glyph" d="M261 82h14M271.5 66.5l3 3-8.5 8.5-3.8.8.8-3.8z" />
+              <path class="mock-nav-glyph" d="M16.5 431.5h9v2.5h-9zM17.5 434v5h7v-5M19.5 436h3" />
+              <text class="mock-nav-item" x="34" y="440">Archive</text>
+              <path class="mock-nav-glyph" d="M16.5 456.5h9M19 456.5V455h4v1.5M17.5 456.5l.6 7h5.8l.6-7" />
+              <text class="mock-nav-item" x="34" y="464">Trash</text>
+              <circle class="mock-nav-glyph" cx="20.5" cy="483.5" r="3.5" />
+              <path class="mock-nav-glyph" d="M23 486l2.5 2.5" />
+              <text class="mock-nav-item" x="34" y="488">Search</text>
+              <circle class="mock-nav-glyph" cx="21" cy="508" r="4.5" />
+              <circle class="mock-nav-glyph" cx="21" cy="508" r="1.6" />
+              <text class="mock-nav-item" x="34" y="512">Settings</text>
+              <rect class="mock-nav-glyph" x="17" y="539" width="6" height="5" rx="1" />
+              <path class="mock-nav-glyph" d="M18.3 539v-1.5a1.7 1.7 0 0 1 3.4 0v1.5" />
+              <text class="mock-nav-foot" x="28" y="544">Stored on this device</text>
+            </g>
 
-          <!-- search doubles as the command bar -->
-          <rect class="mock-input" x="78" y="110" width="208" height="30" rx="8" />
-          <circle class="mock-search-glyph" cx="91" cy="124" r="4.2" />
-          <path class="mock-search-glyph" d="M94.2 127.2l3 3" />
-          <text class="mock-input-label" x="103" y="129">Search, or &gt; for commands</text>
-          <text class="mock-kbd" x="278" y="129" text-anchor="end">⌘K</text>
+            <!-- note index: header, search, month, and flat rows -->
+            <g data-column="index">
+              <rect class="mock-list" x="142" y="42" width="220" height="516" />
+              <text class="mock-list-title" x="156" y="70">Notes</text>
+              <path class="mock-glyph-muted" d="M202 63.5l3 3 3-3" />
+              <text class="mock-list-count" x="156" y="84">24 notes</text>
+              <circle class="mock-glyph-dot" cx="298" cy="66" r="1.1" />
+              <circle class="mock-glyph-dot" cx="302.5" cy="66" r="1.1" />
+              <circle class="mock-glyph-dot" cx="307" cy="66" r="1.1" />
+              <circle class="mock-glyph" cx="324" cy="66" r="5" />
+              <path class="mock-glyph" d="M324 65v3.2M324 63.2v.1" />
+              <path class="mock-glyph" d="M339 71.5h10M345.5 60.5l2 2-6 6-2.6.6.6-2.6z" />
 
-          <!-- Home + current-folder switcher -->
-          <rect class="mock-tab" x="78" y="152" width="46" height="22" rx="6" />
-          <text class="mock-tab-label" x="101" y="167" text-anchor="middle">Home</text>
-          <rect class="mock-tab mock-tab-active" x="130" y="152" width="92" height="22" rx="6" />
-          <text class="mock-tab-label-active" x="176" y="167" text-anchor="middle">Work⌄</text>
-          <line class="mock-hair" x1="72" y1="186" x2="292" y2="186" />
+              <rect class="mock-input" x="154" y="94" width="196" height="24" rx="7" />
+              <circle class="mock-search-glyph" cx="166" cy="105.5" r="3.6" />
+              <path class="mock-search-glyph" d="M168.8 108.3l2.4 2.4" />
+              <text class="mock-input-label" x="177" y="109.5">Search, or &gt; for commands</text>
+              <text class="mock-kbd" x="342" y="109.5" text-anchor="end">⌘K</text>
 
-          <!-- current folder -->
-          <circle class="mock-folder-dot-accent" cx="84" cy="201" r="3.5" />
-          <text class="mock-folder-name" x="94" y="205">2 notes in Work</text>
+              <text class="mock-cal-month" x="156" y="140">November</text>
+              <path class="mock-glyph-muted" d="M211 135.5l2.5 2.5 2.5-2.5" />
+              <text class="mock-cal-nav" x="322" y="140" text-anchor="end">Today</text>
+              <path class="mock-glyph-muted" d="M333 134.5l-3 3 3 3M343 134.5l3 3-3 3" />
+              <g class="mock-cal-weekdays" text-anchor="middle">
+                <text class="mock-cal-weekday" x="168" y="158">S</text>
+                <text class="mock-cal-weekday" x="196" y="158">M</text>
+                <text class="mock-cal-weekday" x="224" y="158">T</text>
+                <text class="mock-cal-weekday" x="252" y="158">W</text>
+                <text class="mock-cal-weekday" x="280" y="158">T</text>
+                <text class="mock-cal-weekday" x="308" y="158">F</text>
+                <text class="mock-cal-weekday" x="336" y="158">S</text>
+              </g>
+              <g text-anchor="middle">
+                <text class="mock-cal-day" x="168" y="176">1</text>
+                <text class="mock-cal-day" x="196" y="176">2</text>
+                <text class="mock-cal-day" x="224" y="176">3</text>
+                <text class="mock-cal-day" x="252" y="176">4</text>
+                <text class="mock-cal-day" x="280" y="176">5</text>
+                <text class="mock-cal-day" x="308" y="176">6</text>
+                <text class="mock-cal-day" x="336" y="176">7</text>
+                <text class="mock-cal-day" x="168" y="193">8</text>
+                <text class="mock-cal-day" x="196" y="193">9</text>
+                <text class="mock-cal-day" x="224" y="193">10</text>
+                <text class="mock-cal-day" x="252" y="193">11</text>
+                <text class="mock-cal-day" x="280" y="193">12</text>
+                <text class="mock-cal-day" x="308" y="193">13</text>
+                <text class="mock-cal-day" x="336" y="193">14</text>
+                <text class="mock-cal-day" x="168" y="210">15</text>
+                <text class="mock-cal-day" x="196" y="210">16</text>
+                <text class="mock-cal-day" x="224" y="210">17</text>
+                <text class="mock-cal-day mock-cal-today" x="252" y="210">18</text>
+                <text class="mock-cal-day" x="280" y="210">19</text>
+                <text class="mock-cal-day" x="308" y="210">20</text>
+                <text class="mock-cal-day" x="336" y="210">21</text>
+                <text class="mock-cal-day" x="168" y="227">22</text>
+                <text class="mock-cal-day" x="196" y="227">23</text>
+                <text class="mock-cal-day" x="224" y="227">24</text>
+                <text class="mock-cal-day" x="252" y="227">25</text>
+                <text class="mock-cal-day" x="280" y="227">26</text>
+                <text class="mock-cal-day" x="308" y="227">27</text>
+                <text class="mock-cal-day" x="336" y="227">28</text>
+                <text class="mock-cal-day" x="168" y="244">29</text>
+                <text class="mock-cal-day" x="196" y="244">30</text>
+                <text class="mock-cal-day mock-cal-out" x="224" y="244">1</text>
+                <text class="mock-cal-day mock-cal-out" x="252" y="244">2</text>
+                <text class="mock-cal-day mock-cal-out" x="280" y="244">3</text>
+                <text class="mock-cal-day mock-cal-out" x="308" y="244">4</text>
+                <text class="mock-cal-day mock-cal-out" x="336" y="244">5</text>
+              </g>
+              <!-- days with notes carry a dot -->
+              <circle class="mock-cal-mark" cx="336" cy="196.5" r="1.2" />
+              <circle class="mock-cal-mark" cx="168" cy="213.5" r="1.2" />
+              <circle class="mock-cal-mark" cx="196" cy="213.5" r="1.2" />
+              <circle class="mock-cal-mark" cx="224" cy="213.5" r="1.2" />
+              <circle class="mock-cal-mark" cx="252" cy="213.5" r="1.2" />
+              <line class="mock-hair" x1="142" y1="256" x2="362" y2="256" />
 
-          <!-- note row 1 (active, in Work) -->
-          <rect class="mock-note-row mock-note-row-active" x="72" y="216" width="220" height="64" rx="8" />
-          <text class="mock-note-title" x="84" y="236">Q2 product strategy</text>
-          <text class="mock-note-time" x="280" y="236" text-anchor="end">2h</text>
-          <text class="mock-note-excerpt" x="84" y="254">Trust is the moat, retention work,</text>
-          <text class="mock-note-excerpt" x="84" y="268">and the ship-list for July…</text>
+              <rect class="mock-row mock-row-active" x="142" y="256" width="220" height="46" />
+              <text class="mock-row-title" x="154" y="274">Q2 product strategy</text>
+              <text class="mock-row-time mock-row-time-active" x="350" y="274" text-anchor="end">4:32p</text>
+              <text class="mock-row-excerpt mock-row-excerpt-active" x="154" y="290">Trust is the moat. Three bets for Q2.</text>
+              <line class="mock-hair" x1="142" y1="302" x2="362" y2="302" />
+              <rect class="mock-row" x="142" y="302" width="220" height="46" />
+              <text class="mock-row-title" x="154" y="320">Standup notes</text>
+              <text class="mock-row-time" x="350" y="320" text-anchor="end">9:10a</text>
+              <text class="mock-row-excerpt" x="154" y="336">Shipped the calendar fold. Next: search.</text>
+              <line class="mock-hair" x1="142" y1="348" x2="362" y2="348" />
+              <rect class="mock-row" x="142" y="348" width="220" height="46" />
+              <text class="mock-row-title" x="154" y="366">Hiring loop notes</text>
+              <text class="mock-row-time" x="350" y="366" text-anchor="end">Yest</text>
+              <text class="mock-row-excerpt" x="154" y="382">Panel formats that don't waste a day.</text>
+              <line class="mock-hair" x1="142" y1="394" x2="362" y2="394" />
+              <rect class="mock-row" x="142" y="394" width="220" height="46" />
+              <text class="mock-row-title" x="154" y="412">Reading list</text>
+              <text class="mock-row-time" x="350" y="412" text-anchor="end">Mon</text>
+              <text class="mock-row-excerpt" x="154" y="428">Books for the winter, and who said so.</text>
+              <line class="mock-hair" x1="142" y1="440" x2="362" y2="440" />
+              <rect class="mock-row" x="142" y="440" width="220" height="46" />
+              <text class="mock-row-title" x="154" y="458">Garden plan</text>
+              <text class="mock-row-time" x="350" y="458" text-anchor="end">Sun</text>
+              <text class="mock-row-excerpt" x="154" y="474">Tomatoes go in the south bed this year.</text>
+              <line class="mock-hair" x1="142" y1="486" x2="362" y2="486" />
+              <rect class="mock-row" x="142" y="486" width="220" height="46" />
+              <text class="mock-row-title" x="154" y="504">Weekend errands</text>
+              <text class="mock-row-time" x="350" y="504" text-anchor="end">Sat</text>
+              <text class="mock-row-excerpt" x="154" y="520">Hardware store, library, and the bakery.</text>
+              <line class="mock-hair" x1="142" y1="532" x2="362" y2="532" />
+            </g>
 
-          <!-- note row 2 (in Work) -->
-          <rect class="mock-note-row" x="72" y="286" width="220" height="50" rx="8" />
-          <text class="mock-note-title-dim" x="84" y="305">Hiring loop notes</text>
-          <text class="mock-note-time" x="280" y="305" text-anchor="end">Mon</text>
-          <text class="mock-note-excerpt" x="84" y="323">Panel formats that don't waste a day…</text>
+            <!-- document: breadcrumb and Edit, then the note on an open canvas -->
+            <g data-column="document">
+              <rect class="mock-doc" x="362" y="42" width="516" height="516" />
+              <path class="mock-glyph-muted" d="M380 68.5l4.5-4 4.5 4v5h-9z" />
+              <path class="mock-glyph-muted" d="M395 64.5l2.5 2.5-2.5 2.5" />
+              <text class="mock-crumb" x="403" y="71">Work</text>
+              <path class="mock-glyph-muted" d="M429 64.5l2.5 2.5-2.5 2.5" />
+              <text class="mock-crumb mock-crumb-current" x="437" y="71">Q2 product strategy</text>
+              <path class="mock-glyph" d="M779 63v-3h3M789 63v-3h-3M779 69v3h3M789 69v3h-3" />
+              <rect class="mock-primary" x="800" y="55" width="44" height="22" rx="6" />
+              <text class="mock-primary-label" x="822" y="69.5" text-anchor="middle">Edit</text>
+              <circle class="mock-glyph-dot" cx="855" cy="66" r="1.1" />
+              <circle class="mock-glyph-dot" cx="859.5" cy="66" r="1.1" />
+              <circle class="mock-glyph-dot" cx="864" cy="66" r="1.1" />
 
-          <!-- hints -->
-          <rect class="mock-note-row" x="72" y="352" width="220" height="48" rx="8" />
-          <text class="mock-note-title-dim" x="84" y="372">Switch folders for context</text>
-          <text class="mock-note-excerpt" x="84" y="388">Home keeps recent notes close.</text>
-          <rect class="mock-note-row" x="72" y="406" width="220" height="48" rx="8" />
-          <text class="mock-note-title-dim" x="84" y="426">Type &gt; to run any command</text>
-          <text class="mock-note-excerpt" x="84" y="442">New note, today's note, and more.</text>
+              <text class="mock-doc-title" x="392" y="134">Q2 product strategy</text>
+              <text class="mock-doc-meta" x="392" y="156">Created 3:32 PM · Updated 4:32 PM · 96 words · 1 min read</text>
+              <rect class="mock-tag" x="392" y="168" width="56" height="16" rx="3" />
+              <text class="mock-tag-label" x="398" y="179.5">strategy</text>
+              <path class="mock-glyph-muted" d="M438.5 173.5l5 5M443.5 173.5l-5 5" />
+              <rect class="mock-tag" x="454" y="168" width="34" height="16" rx="3" />
+              <text class="mock-tag-label" x="460" y="179.5">q2</text>
+              <path class="mock-glyph-muted" d="M476.5 173.5l5 5M481.5 173.5l-5 5" />
+              <rect class="mock-tag" x="494" y="168" width="16" height="16" rx="3" />
+              <path class="mock-glyph-muted" d="M498.5 176h7M502 172.5v7" />
 
-          <!-- editor area -->
-          <g transform="translate(20 0)">
-          <text class="mock-breadcrumb" x="310" y="76">work / q2-product-strategy</text>
+              <text class="mock-body" x="392" y="216">The thesis for the quarter is simple: trust is the moat. We ship</text>
+              <text class="mock-body" x="392" y="236">features that make the product feel less like surveillance software</text>
+              <text class="mock-body" x="392" y="256">and more like a tool a thoughtful person would use.</text>
 
-          <text class="mock-eyebrow" x="310" y="116">WORK · MARKDOWN</text>
-          <text class="mock-doc-title" x="310" y="160">Q2 product strategy</text>
+              <text class="mock-doc-h" x="392" y="294">Three bets</text>
+              <circle class="mock-bullet" cx="397" cy="318" r="2" />
+              <text class="mock-body" x="408" y="322">Local-first defaults, no account needed.</text>
+              <circle class="mock-bullet" cx="397" cy="340" r="2" />
+              <text class="mock-body" x="408" y="344">Plain settings without dark patterns.</text>
+              <circle class="mock-bullet" cx="397" cy="362" r="2" />
+              <text class="mock-body" x="408" y="366">Documentation that respects the reader.</text>
 
-          <line class="mock-hair" x1="310" y1="186" x2="852" y2="186" />
+              <rect class="mock-quote-bg" x="392" y="388" width="360" height="50" rx="8" />
+              <rect class="mock-quote-bar" x="404" y="399" width="3" height="28" rx="1.5" />
+              <text class="mock-quote" x="418" y="409">A page is a small private room.</text>
+              <text class="mock-quote" x="418" y="427">What needs writing down?</text>
 
-          <text class="mock-paragraph" x="310" y="218">The thesis for the quarter is simple: trust is the</text>
-          <text class="mock-paragraph" x="310" y="238">moat. We ship features that make the product feel</text>
-          <text class="mock-paragraph" x="310" y="258">less like surveillance software and more like a</text>
-          <text class="mock-paragraph" x="310" y="278">tool a thoughtful person would actually use.</text>
+              <text class="mock-body" x="392" y="472">We check these at the start of each month.</text>
+            </g>
 
-          <text class="mock-h" x="310" y="316">Three bets</text>
-
-          <circle class="mock-bullet" cx="318" cy="343" r="2.5" />
-          <text class="mock-paragraph" x="332" y="348">Local-first defaults, no account needed.</text>
-          <circle class="mock-bullet" cx="318" cy="367" r="2.5" />
-          <text class="mock-paragraph" x="332" y="372">Plain settings without dark patterns.</text>
-          <circle class="mock-bullet" cx="318" cy="391" r="2.5" />
-          <text class="mock-paragraph" x="332" y="396">Documentation that respects the reader.</text>
-
-          <!-- pullquote -->
-          <line class="mock-quote-accent" x1="310" y1="424" x2="310" y2="478" />
-          <text class="mock-quote" x="324" y="446">"A page is a small private</text>
-          <text class="mock-quote" x="324" y="466">room. What needs writing down?"</text>
-
-          <!-- tags -->
-          <rect class="mock-tag" x="310" y="498" width="86" height="22" rx="11" />
-          <text class="mock-tag-label" x="353" y="513" text-anchor="middle">#strategy</text>
-          <rect class="mock-tag" x="404" y="498" width="64" height="22" rx="11" />
-          <text class="mock-tag-label" x="436" y="513" text-anchor="middle">#q2</text>
+            <line class="mock-hair" x1="142" y1="42" x2="142" y2="558" />
+            <line class="mock-hair" x1="362" y1="42" x2="362" y2="558" />
           </g>
+          <line class="mock-rule" x1="2" y1="42" x2="878" y2="42" />
+          <rect class="mock-frame-edge" x="2" y="2" width="876" height="556" rx="14" />
         </svg>
         <figcaption class="about-mockup-caption">A working preview · not a screenshot</figcaption>
       </figure>
