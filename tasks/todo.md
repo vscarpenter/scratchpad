@@ -24,9 +24,38 @@ slowest search 3,555 ms, list re-render 1,140 ms, save 1,291 ms.
       test fails if a new one doesn't. The inline theme scripts don't depend
       on any file, and the CSP hashes are unchanged. Cold load 689 ms,
       within noise of 707.
-- [ ] 3.3 No forced layout after the list rebuild. The evidence moved:
-      2.7's `ListKeys.settle()` now forces it first, through
-      `getClientRects()` on every row, before `hold()` reads `scrollTop`.
+- [x] 3.3 Measured and left unchanged. 2.7's `ListKeys.settle()` now
+      forces the layout first, through `getClientRects()` on every row.
+      Reading the markup there moved it to `hold()`'s `scrollTop`.
+      Capturing the place before the render moved it to `focusOpenNote`
+      on open and out of the task on a re-render. Time to paint stayed at
+      about 600 ms for a re-render and 650 to 770 ms for an open, because
+      the frame lays out every new row once either way. The experiment is
+      reverted, since it added state to `reading-place.js` for no gain.
+
+For 3.9: `content-visibility: auto` skips layout for rows off screen,
+but `getClientRects()` on a skipped row forces it. `ListKeys` has to stop
+reading layout there, for example by checking for a `[hidden]` ancestor,
+which is how a collapsed daily-month group hides its rows.
+
+After, at 10,000 notes, with 2,000 in parentheses: cold load 695 ms
+(188), open a note 741 ms (164), slowest search 2,375 ms (684), list
+re-render about 600 ms (130), and save 759 ms (159). Cold load at 2,000
+notes is the first measure inside its budget.
+
+## Resuming From Here
+
+- Done: 3.0 to 3.6 are committed on `perf/phase-3-small-wins` (be67be6
+  to b795d77), not pushed. 3.3 was measured and left unchanged. Full
+  Chromium 824 and WebKit 791 passed, and `npm run verify` passes at
+  47.75% coverage.
+- Next: with Vinny's go-ahead, push and open the PR. Then 3.7 to 3.9 need
+  a spec and his design approval. The rest of the 10,000-note cost is
+  laying out every row, which is 3.9's `content-visibility`, and search
+  itself, at about 1.4 s of a 2.4 s keystroke.
+- Blockers: none.
+- Assumptions: the 2,000-note search and cold-load budgets reuse the
+  scorecard's 10,000-note targets, since it sets none for 2,000.
 
 # Follow-up to #51: a blank note keeps another tab's draft (2026-12-01)
 

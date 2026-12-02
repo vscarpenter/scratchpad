@@ -312,3 +312,10 @@
   memory. Unsaved typing in another tab lives in the drafts store and never
   touches the note, so read the note and its draft inside the delete's own
   transaction.
+- A forced layout in a profile isn't time you can save. The frame still
+  lays out the changed DOM before it paints, so moving the read only moves
+  the cost. Check time to paint before counting it as a win.
+- Count the expensive calls in a test rather than timing them. A wrapper
+  installed with `Object.defineProperty(window, 'ScratchpadX', { set })`
+  catches a module before app.js keeps its own reference, and a count
+  can't flake.
