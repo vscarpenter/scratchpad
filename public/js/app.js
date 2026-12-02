@@ -549,18 +549,6 @@
     return 'Untitled note';
   }
 
-  function formatTimestamp(ms) {
-    const d = new Date(ms || now());
-    const today = new Date();
-    const sameDay =
-      d.getFullYear() === today.getFullYear() &&
-      d.getMonth() === today.getMonth() &&
-      d.getDate() === today.getDate();
-    if (sameDay) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const sameYear = d.getFullYear() === today.getFullYear();
-    return d.toLocaleDateString([], sameYear ? { month: 'short', day: 'numeric' } : { year: 'numeric', month: 'short', day: 'numeric' });
-  }
-
   function formatFullTimestamp(ms) {
     return new Date(ms || now()).toLocaleString([], {
       year: 'numeric',
@@ -571,6 +559,9 @@
     });
   }
 
+  // Made once: toLocaleDateString builds a new formatter on every call, once per row.
+  const ROW_DAY = new Intl.DateTimeFormat([], { month: 'short', day: 'numeric' });
+  const ROW_MONTH = new Intl.DateTimeFormat([], { month: 'short' });
   // Sidebar row date format: today → "2:08p", yesterday → "Yest",
   // last 7 days → "Thu", this year → "May 15", older → "May '24".
   function formatRelativeDay(ms) {
@@ -592,9 +583,9 @@
       return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
     }
     if (d.getFullYear() === today.getFullYear()) {
-      return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+      return ROW_DAY.format(d);
     }
-    return d.toLocaleDateString([], { month: 'short' }) + " '" + String(d.getFullYear()).slice(-2);
+    return ROW_MONTH.format(d) + " '" + String(d.getFullYear()).slice(-2);
   }
 
   function lifecycleTime(note) {
@@ -1329,10 +1320,17 @@
       (state.view !== 'active' || !state.pinnedOnly || note.pinned));
   }
 
+  // A render asks for these results up to three times, so they last until the task ends.
+  // renderAll starts fresh, and the key notices a filter or note list that changes midway.
+  let searchMemo = null;
   function currentSearchResults() {
+    const key = [state.notes, state.search, state.tagFilter, state.view, state.pinnedOnly, state.folders];
+    if (searchMemo && key.every((part, i) => part === searchMemo.key[i])) return searchMemo.results;
     // Unfiled notes also answer to folder:notes, their name before 2.6.
     const folderNameOf = (note) => (noteFolderId(note) ? folderDisplayName(noteFolderId(note)) : 'Unfiled notes');
-    return Search.searchNotes(tagFilteredNotes(), state.search.trim(), { folderNameOf });
+    searchMemo = { key, results: Search.searchNotes(tagFilteredNotes(), state.search.trim(), { folderNameOf }) };
+    queueMicrotask(() => { searchMemo = null; });
+    return searchMemo.results;
   }
   function filteredNotes() {
     return state.search.trim() ? currentSearchResults().results.map((result) => result.note) : tagFilteredNotes();
@@ -1409,7 +1407,8 @@
 
   function renderSidebar() {
     const searching = !!state.search.trim();
-    const searchResults = currentSearchResults();
+    // An empty box lists notes without searching them.
+    const searchResults = searching ? currentSearchResults() : null;
     const filtered = searching ? searchResults.results.map((result) => result.note) : filteredNotes();
     const sorted = searching ? filtered : sortNotes(filtered);
     const children = [];
@@ -2355,12 +2354,12 @@
   }
 
   // -------- State mutations --------
-  // Tombstoned notes expire after TRASH_RETENTION_MS; the deletedAt stamp
-  // already records when trashing happened, so purge is a startup filter.
+  // Tombstoned notes expire after TRASH_RETENTION_MS. The deletedAt index finds
+  // them at startup without reading every note, which loadAll does next.
   async function purgeExpiredTrash() {
     const cutoff = now() - TRASH_RETENTION_MS;
-    const all = (await DB.getAll()).map(normalizeNote);
-    const expired = all.filter((n) => Number.isFinite(n.deletedAt) && n.deletedAt < cutoff);
+    const trashed = (await DB.getTrashedBefore(cutoff)).map(normalizeNote);
+    const expired = trashed.filter((n) => Number.isFinite(n.deletedAt) && n.deletedAt < cutoff);
     for (const note of expired) await deleteNoteRecord(note.id);
     return expired.length;
   }
@@ -2500,6 +2499,7 @@
   }
 
   function renderAll() {
+    searchMemo = null;
     ensureSelectionForView();
     window.ScratchpadBlankNote.settle();
     renderSidebar();

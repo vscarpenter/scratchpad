@@ -14,6 +14,8 @@
   const label = /** @type {HTMLElement} */ (document.getElementById('chronicle-month'));
   const body = /** @type {HTMLElement} */ (document.getElementById('calendar-body'));
   const toggle = /** @type {HTMLButtonElement} */ (document.getElementById('calendar-toggle'));
+  // Made once: toLocaleDateString builds a new formatter for each of the month's cells.
+  const DAY_NAME = new Intl.DateTimeFormat([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   /** @param {Date} date @returns {string} */
   function dateKey(date) {
@@ -45,7 +47,7 @@
     button.classList.toggle('is-active', key === selected);
     button.classList.toggle('is-today', today);
     button.classList.toggle('has-note', existing.has(key));
-    const name = date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    const name = DAY_NAME.format(date);
     button.setAttribute('aria-label', `Open daily note for ${name}${existing.has(key) ? ', note exists' : ''}`);
     button.setAttribute('aria-pressed', String(key === selected));
     if (today) button.setAttribute('aria-current', 'date');

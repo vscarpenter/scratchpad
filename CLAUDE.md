@@ -377,6 +377,11 @@ measured browser coverage, and dependency audit. Run `npm test` separately for
 the complete three-browser behavior suite. New modules must meet the v18 limits;
 the recorded legacy ceilings may only decrease.
 
+`npm run bench:scale` times a cold load, opening a note, and searching at
+2,000 and 10,000 notes against the roadmap's budgets. It takes a few minutes,
+so run it on demand around performance work, not in CI. Results land in
+`.verify/bench/`, and `--profile` adds the functions that took the most time.
+
 ## Verification screenshots
 
 `./.verify/` holds browser-driven verification screenshots (gitignored).

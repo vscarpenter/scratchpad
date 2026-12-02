@@ -1,3 +1,62 @@
+# Roadmap Phase 3: fast at 10,000 notes, items 3.0 to 3.6 (2026-12-01)
+
+Branch: `perf/phase-3-small-wins`. Tier: Standard for each item; Vinny
+asked for 3.0 to 3.6 on 2026-12-01. 3.7 to 3.9 move code into modules and
+need a spec and design approval first. Each item is measured with the
+benchmark before and after, at 10,000 notes, where all the budgets fail.
+
+Before, on `main` at 6372b6e: cold load 1,349 ms, open a note 1,270 ms,
+slowest search 3,555 ms, list re-render 1,140 ms, save 1,291 ms.
+
+- [x] 3.0 `npm run bench:scale` runs the review's benchmark from the repo,
+      with the scorecard's budgets at 2,000 and 10,000 notes.
+- [x] 3.1 and 3.2 An empty search box searches nothing, and a render
+      searches once. Two count tests failed first. After: cold load 967 ms,
+      open 933 ms, search 2,500 ms, re-render 760 ms, save 941 ms.
+- [x] 3.4 The list rows and the calendar's day labels format dates with
+      formatters made once. A count test failed first, at 78 calls for 40
+      rows. After: re-render 600 ms, cold load 817 ms, open 820 ms.
+- [x] 3.5 Startup reads every note once. The Trash purge reads only
+      expired notes through the `deletedAt` index, and one `putAll` in
+      `db.js` replaces three copies of the bulk writer to pay for it. A
+      count test failed first. After: cold load 707 ms.
+- [x] 3.6 Every script file on the six pages loads with `defer`, and a
+      test fails if a new one doesn't. The inline theme scripts don't depend
+      on any file, and the CSP hashes are unchanged. Cold load 689 ms,
+      within noise of 707.
+- [x] 3.3 Measured and left unchanged. 2.7's `ListKeys.settle()` now
+      forces the layout first, through `getClientRects()` on every row.
+      Reading the markup there moved it to `hold()`'s `scrollTop`.
+      Capturing the place before the render moved it to `focusOpenNote`
+      on open and out of the task on a re-render. Time to paint stayed at
+      about 600 ms for a re-render and 650 to 770 ms for an open, because
+      the frame lays out every new row once either way. The experiment is
+      reverted, since it added state to `reading-place.js` for no gain.
+
+For 3.9: `content-visibility: auto` skips layout for rows off screen,
+but `getClientRects()` on a skipped row forces it. `ListKeys` has to stop
+reading layout there, for example by checking for a `[hidden]` ancestor,
+which is how a collapsed daily-month group hides its rows.
+
+After, at 10,000 notes, with 2,000 in parentheses: cold load 695 ms
+(188), open a note 741 ms (164), slowest search 2,375 ms (684), list
+re-render about 600 ms (130), and save 759 ms (159). Cold load at 2,000
+notes is the first measure inside its budget.
+
+## Resuming From Here
+
+- Done: 3.0 to 3.6 are committed on `perf/phase-3-small-wins` (be67be6
+  to b795d77), not pushed. 3.3 was measured and left unchanged. Full
+  Chromium 824 and WebKit 791 passed, and `npm run verify` passes at
+  47.75% coverage.
+- Next: with Vinny's go-ahead, push and open the PR. Then 3.7 to 3.9 need
+  a spec and his design approval. The rest of the 10,000-note cost is
+  laying out every row, which is 3.9's `content-visibility`, and search
+  itself, at about 1.4 s of a 2.4 s keystroke.
+- Blockers: none.
+- Assumptions: the 2,000-note search and cold-load budgets reuse the
+  scorecard's 10,000-note targets, since it sets none for 2,000.
+
 # Follow-up to #51: a blank note keeps another tab's draft (2026-12-01)
 
 Branch: `fix/blank-note-keeps-drafts`, from `main` after #51 merged.
@@ -26,12 +85,7 @@ alone. Returning null on that error would let the poll retry.
 
 ## Resuming From Here
 
-- Done: Phase 2 merged as #51 (6b1ab2c). The fix for the blank-note
-  draft loss is committed on `fix/blank-note-keeps-drafts`, not pushed.
-- Next: with Vinny's go-ahead, push and open the PR. A reply to Codex's
-  comment on #51 waits on him too. `/release-prep` stays his call, and
-  this fix should ship in the same release as Phase 2.
-- Blockers: none.
+- Done: merged as #52 (6372b6e), and Codex's comment on #51 has a reply.
 - Assumptions: any draft row keeps a new note, even an empty one, since
   keeping an extra Untitled note costs less than losing text.
 
