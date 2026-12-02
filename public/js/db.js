@@ -200,17 +200,9 @@
   }
 
   async function getRevisions(noteId) {
-    const db = await open();
-    return new Promise((resolve, reject) => {
-      const t = db.transaction(STORES.revisions, 'readonly');
-      const index = t.objectStore(STORES.revisions).index('noteId');
-      const req = index.getAll(noteId);
-      req.onsuccess = () => {
-        const rows = (req.result || []).sort((a, b) => b.savedAt - a.savedAt);
-        resolve(rows);
-      };
-      req.onerror = () => reject(req.error);
-    });
+    const store = await tx(STORES.revisions, 'readonly');
+    const rows = await reqToPromise(store.index('noteId').getAll(noteId));
+    return (rows || []).sort((a, b) => b.savedAt - a.savedAt);
   }
 
   function putRevision(revision) {
@@ -306,20 +298,28 @@
     };
   }
 
-  async function deleteNoteEverywhere(noteId) {
+  // onlyIf sees the stored note and its draft inside the delete's own transaction,
+  // so no other tab can write between that check and the delete. Resolves whether it deleted.
+  async function deleteNoteEverywhere(noteId, onlyIf = () => true) {
     const db = await open();
     const t = db.transaction(
       [STORES.notes, STORES.drafts, STORES.revisions, STORES.shares, STORES.attachments],
       'readwrite',
     );
-    t.objectStore(STORES.notes).delete(noteId);
-    t.objectStore(STORES.drafts).delete(noteId);
-    deleteByNoteId(t, STORES.revisions, noteId);
-    // Local share rows only. Revoking the shares themselves is a network call
-    // the caller makes first; a deletion must not be blocked by a failed revoke.
-    deleteByNoteId(t, STORES.shares, noteId);
-    deleteByNoteId(t, STORES.attachments, noteId);
-    return transactionDone(t);
+    const note = t.objectStore(STORES.notes).get(noteId);
+    const draft = t.objectStore(STORES.drafts).get(noteId);
+    let deleted = false;
+    draft.onsuccess = () => {
+      deleted = onlyIf(note.result, draft.result);
+      if (!deleted) return;
+      t.objectStore(STORES.notes).delete(noteId);
+      t.objectStore(STORES.drafts).delete(noteId);
+      // Local share rows only. Revoking the shares themselves is a network call
+      // the caller makes first; a deletion must not be blocked by a failed revoke.
+      for (const name of [STORES.revisions, STORES.shares, STORES.attachments]) deleteByNoteId(t, name, noteId);
+    };
+    await transactionDone(t);
+    return deleted;
   }
 
   // -------- Shares --------

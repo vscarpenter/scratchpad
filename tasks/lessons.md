@@ -308,3 +308,7 @@
 - The structure ratchet counts untracked files, so a long probe spec left
   in `tests/` fails a commit that never stages it. Keep probes in the
   session scratchpad.
+- Decide whether a note is safe to delete from storage, not from this tab's
+  memory. Unsaved typing in another tab lives in the drafts store and never
+  touches the note, so read the note and its draft inside the delete's own
+  transaction.
