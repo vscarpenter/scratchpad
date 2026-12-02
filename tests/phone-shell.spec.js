@@ -58,7 +58,7 @@ test('the main scrollers contain overscroll', async ({ page }) => {
 test('edge-anchored UI is padded by the safe-area insets', () => {
   expect(ruleBody('.app-shell')).toContain('env(safe-area-inset-bottom');
   expect(ruleBody('.app-shell')).toContain('env(safe-area-inset-left');
-  for (const selector of ['.toast-region', '.pwa-update-notice', '.status-chip.is-floating', '.focus-exit-btn']) {
+  for (const selector of ['.toast-region', '.pwa-update-notice', '.focus-exit-btn']) {
     expect(ruleBody(selector), selector).toContain('env(safe-area-inset-bottom');
   }
   expect(ruleBody('.navigation-dialog')).toContain('env(safe-area-inset-left');

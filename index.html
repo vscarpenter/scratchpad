@@ -195,9 +195,9 @@
 
       <div class="sidebar-foot">
         <div class="overflow-wrap backup-wrap">
-          <button id="backup-chip" class="status-chip" type="button" aria-haspopup="menu" aria-expanded="false" data-backup-state="missing">
+          <button id="backup-chip" class="status-chip" type="button" aria-haspopup="menu" aria-expanded="false" data-backup-state="fresh">
             <span class="status-dot" aria-hidden="true"></span>
-            <span id="backup-chip-label">Never backed up. Export now.</span>
+            <span id="backup-chip-label">No backup yet</span>
             <span class="backup-caret" aria-hidden="true"></span>
           </button>
           <div id="backup-menu" class="popover-menu popover-menu-up" role="menu" aria-labelledby="backup-chip" hidden>
@@ -211,6 +211,7 @@
           <input id="import-file" type="file" accept="application/json,.json,text/markdown,.md,.markdown,.scratchpad" multiple hidden />
           <input id="attach-image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden />
         </div>
+        <button id="backup-export-now" class="btn btn-secondary btn-sm" type="button" hidden>Export now</button>
       </div>
     </aside>
 
@@ -734,6 +735,9 @@
             <span class="status-dot" aria-hidden="true"></span>
             <span class="data-status-term">Last backup</span>
             <span id="diagnostic-last-backup" class="data-status-value">Checking...</span>
+            <div class="data-status-actions">
+              <button id="settings-export-btn" class="btn btn-secondary btn-sm" type="button">Export backup</button>
+            </div>
           </div>
           <div class="data-status-row">
             <span class="status-dot" aria-hidden="true"></span>

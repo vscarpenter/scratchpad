@@ -117,15 +117,13 @@ body:not(.page-privacy) {
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .dialog,
-  .editor-format,
-  .status-chip.is-floating {
+  .editor-format {
     background: var(--glass-fallback);
   }
 }
 @media (prefers-reduced-transparency: reduce) {
   .dialog,
-  .editor-format,
-  .status-chip.is-floating {
+  .editor-format {
     background: var(--glass-fallback);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -768,7 +766,11 @@ body:not(.page-privacy) {
 
 /* ---------- Sidebar foot status chip ---------- */
 .sidebar-foot {
+  display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   padding: 10px 14px 12px;
 }
 .status-chip {
@@ -809,6 +811,8 @@ body:not(.page-privacy) {
   font-weight: 600;
 }
 .status-chip[data-backup-state="missing"] .status-dot { background: var(--rust); }
+/* Nothing written yet, so nothing is at risk: a gray dot, like Settings' unknown rows. */
+.status-chip[data-backup-state="fresh"] .status-dot { background: var(--text-muted); }
 
 .backup-caret {
   flex: none;
@@ -834,19 +838,6 @@ body:not(.page-privacy) {
   font: 400 11px/1.4 var(--sans);
   color: var(--text-muted);
 }
-.status-chip.is-floating {
-  position: fixed;
-  left: max(30px, env(safe-area-inset-left, 0px));
-  bottom: max(30px, env(safe-area-inset-bottom, 0px));
-  height: 28px;
-  background: var(--glass-bg-pill);
-  -webkit-backdrop-filter: blur(var(--glass-blur-pill));
-  backdrop-filter: blur(var(--glass-blur-pill));
-  border: var(--glass-border);
-  box-shadow: var(--shadow-md);
-  z-index: var(--z-sticky);
-}
-
 .active-filter {
   display: flex;
 }

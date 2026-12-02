@@ -202,6 +202,8 @@
     importFile: $('import-file'),
     backupChip: $('backup-chip'),
     backupChipLabel: $('backup-chip-label'),
+    backupExportNow: $('backup-export-now'),
+    settingsExportBtn: $('settings-export-btn'),
     backupMenu: $('backup-menu'),
     backupMenuMeta: $('backup-menu-meta'),
     diagnosticActiveNotes: $('diagnostic-active-notes'),
@@ -3860,12 +3862,16 @@
     return days + ' days ago';
   }
 
+  // Seeded notes arrive untouched, and a save moves updatedAt past createdAt,
+  // so the chip stays neutral until someone has written something.
+  const hasWritten = () => state.notes.some((note) => note.updatedAt > note.createdAt);
+
   function renderBackupChip() {
     if (!els.backupChip) return;
     const last = lastBackupAt();
     const elapsed = last ? now() - last : null;
-    let backupState = 'missing';
-    let label = 'Never backed up. Export now.';
+    let backupState = hasWritten() ? 'missing' : 'fresh';
+    let label = backupState === 'missing' ? 'Never backed up' : 'No backup yet';
     if (last && elapsed <= BACKUP_HEALTHY_MS) {
       backupState = 'healthy';
       label = 'Backed up ' + formatDaysAgo(last);
@@ -3875,6 +3881,14 @@
     }
     els.backupChip.dataset.backupState = backupState;
     els.backupChipLabel.textContent = label;
+    els.backupExportNow.hidden = backupState !== 'missing';
+  }
+
+  // Export now hides once the backup is recorded, so focus moves to the chip beside it.
+  async function exportNow() {
+    await exportAll();
+    const active = document.activeElement;
+    if (els.backupExportNow.hidden && (active === els.backupExportNow || active === document.body)) els.backupChip.focus();
   }
 
   async function renderBackupMenuMeta() {
@@ -4631,7 +4645,7 @@
   }
 
   async function exportAll() {
-    return withBusy('export-json', [els.exportBtn], 'Export failed.', async () => {
+    return withBusy('export-json', [els.exportBtn, els.backupExportNow, els.settingsExportBtn], 'Export failed.', async () => {
       const payload = await buildBackupPayload();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       downloadBlob(blob, `scratchpad-${exportStamp()}.json`);
@@ -5607,6 +5621,8 @@
     els.openSettings.addEventListener('click', openSettingsDialog);
     syncSettingsChoices = window.ScratchpadSettings.bindChoices(els.settingsDialog);
     els.exportBtn.addEventListener('click', () => { exportAll(); });
+    els.settingsExportBtn.addEventListener('click', () => { exportAll(); });
+    els.backupExportNow.addEventListener('click', exportNow);
     els.exportEncryptedBtn.addEventListener('click', openEncryptedExportDialog);
     els.exportMarkdownBtn.addEventListener('click', () => { exportMarkdownZip(); });
     els.importBtn.addEventListener('click', () => els.importFile.click());
