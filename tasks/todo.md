@@ -20,7 +20,10 @@ slowest search 3,555 ms, list re-render 1,140 ms, save 1,291 ms.
       expired notes through the `deletedAt` index, and one `putAll` in
       `db.js` replaces three copies of the bulk writer to pay for it. A
       count test failed first. After: cold load 707 ms.
-- [ ] 3.6 `defer` on every script tag.
+- [x] 3.6 Every script file on the six pages loads with `defer`, and a
+      test fails if a new one doesn't. The inline theme scripts don't depend
+      on any file, and the CSP hashes are unchanged. Cold load 689 ms,
+      within noise of 707.
 - [ ] 3.3 No forced layout after the list rebuild. The evidence moved:
       2.7's `ListKeys.settle()` now forces it first, through
       `getClientRects()` on every row, before `hold()` reads `scrollTop`.
