@@ -21,8 +21,7 @@ starts the phase at its ceiling.
       line, and one note count in Settings and the backup menu (8a2da18).
 - [x] 2.10 Copy pass on the Welcome note, guide, and About (e512c33), and
       the guide's em dashes (2aabf50). The About mockup moved into the
-      spec. 2.2 must also fix the guide's "Edit button (or saving) switches
-      between them" once Cmd+S keeps you in the editor.
+      spec, and 2.2 rewrote the guide's Edit and Save sentence.
 - [x] 2.7 Arrow keys and j/k move through the note list, which is one Tab
       stop, and list tag chips left the tab order (8009e3c).
 - [x] 2.5 More notes fit: plain previews, the time on every title line, a
@@ -34,11 +33,18 @@ starts the phase at its ceiling.
       Edit starts where you were reading (52a7cee), and the focus ring
       clears the text (2a5afb4).
 - [x] About mockup redrawn from v5 to v6 (f53b8bc).
-- [ ] 2.4 Backup chip in the layout flow, neutral until there's writing,
-      and an Export button that exports.
-- [ ] 2.8 Footer out of the app shell.
-- [ ] 2.12 One scrolling format toolbar row on phones.
-- [ ] 2.2 Focus stays with the writer (decision 3).
+- [x] 2.4 The backup chip stays gray ("No backup yet") until a note has
+      been written in, then "Never backed up" gets an Export now button.
+      Settings' Last backup row exports too, and a phone test pins the chip
+      below the list (a7f4a13). The row-height test it broke measures its
+      own line now (ce434d8).
+- [x] 2.8 The site links and version moved from the shell footer into the
+      About dialog, so the shell fills the window (73467ef).
+- [x] 2.12 One scrolling format row on phones (8e2ebf5).
+- [x] 2.2 Cmd+S saves in place; Esc, Cmd+E, and Save finish. Focus moves to
+      the note when its control hides, and today's note opens ready to type
+      unless a set-aside draft waits (fc66a93). A clean editor now takes
+      another tab's save, which the longer clean window exposed (abcfaa9).
 - [x] Spec for 2.1, 2.5, 2.6, 2.7, and the About mockup, in
       `tasks/spec.md`. Vinny approved it on 2026-12-01 and chose list-header
       layout A.
@@ -86,21 +92,27 @@ Follow-ups for later phases:
   `mcr.microsoft.com/playwright:v1.62.1-noble` would skip apt entirely.
 - The browser coverage floor is 39.0% and the suite measured 46.22% locally.
   Raise it once CI reports its own number.
+- The backup chip reads "Never backed up" once a recorded backup passes the
+  aging limit, because `renderBackupChip` only labels healthy and aging
+  backups. It should name the old backup's age.
+- `app.js` sits exactly at its 5909 ceiling after Phase 2. The next item
+  that adds a line there pays for it by moving code into a module.
 
 ## Resuming From Here
 
-- Done: Phase 1 is built and committed on `fix/data-loss-paths` (963aed0 to
-  41e5f22), not pushed. Vinny merged #49 on 2026-12-01, and the branch is
-  rebased onto it; `tasks/lessons.md` kept both sides. After the rebase, all
-  three browsers pass with `CI=1` and none flaky: Chromium 751, Firefox 737,
-  WebKit 719.
-- Next: with Vinny's go-ahead, push and open the Phase 1 PR. Its description
-  is drafted in the session scratchpad as `phase1-pr-body.md`. Then
-  `/release-prep` for the 5.0.x patch is Vinny's call.
-- Blockers: pushing this branch and opening its PR wait on Vinny.
-- Assumptions: the linked-folder check needs no update. The two lines
-  1.6 added to `saveCurrent` touch only localStorage, the storage API, and
-  a toast, none of which `world.mjs` models.
+- Done: Phase 1 is PR #50 (`fix/data-loss-paths`), pushed, green, and
+  waiting on Vinny's merge. Phase 2 is built and committed on
+  `feat/writing-loop`, stacked on it, and not pushed.
+- Next: once #50 merges, `git rebase --onto main fix/data-loss-paths` on
+  `feat/writing-loop`, then push and open the Phase 2 PR with Vinny's
+  go-ahead. `/release-prep` stays Vinny's call.
+- Blockers: pushing `feat/writing-loop` waits on Vinny.
+- Assumptions: 2.2 reads decision 3 as Esc and Cmd+E both leaving edit
+  mode, with the discard prompt when there are unsaved edits, while the
+  Save button still saves and leaves. A list row or search result keeps
+  focus when it opens a note, as 2.7's spec says. The linked-folder check
+  needs no update: 2.2 changed only whether `saveCurrent` leaves edit
+  mode, which `world.mjs` doesn't model.
 
 # Colorize pass: Indigo marks where you are (2026-11-12)
 

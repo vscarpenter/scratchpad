@@ -294,3 +294,17 @@
 - Playwright's WebKit and the iPhone 13 preset both report a Safari user
   agent. UI gated on Safari needs a `storageState` preset in
   `playwright.config.js` so it stays out of every other spec.
+- A control positioned absolutely inside a scrolling container scrolls
+  away with the content. Put it outside the scroller on the same grid cell.
+  Chromium's `toBeVisible` passed with the find bar scrolled off screen, so
+  assert that a floating control's box sits inside the stage.
+- When a re-render removes the button or link someone clicked, Safari moves
+  focus to the `main` landmark, not `body`. A check for lost focus has to
+  count `main`, `body`, and hidden elements.
+- A render may rewrite a focused field only when it's clean. Every path
+  that writes the editor dispatches `input` right away, so `state.dirty`
+  guards real edits, and a clean field can follow the stored note when
+  another tab or the linked folder rewrites it.
+- The structure ratchet counts untracked files, so a long probe spec left
+  in `tests/` fails a commit that never stages it. Keep probes in the
+  session scratchpad.
