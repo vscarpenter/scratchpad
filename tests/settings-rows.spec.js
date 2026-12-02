@@ -141,11 +141,16 @@ for (const state of ['Persistent', 'Unavailable']) {
     await openSettings(page);
     await expect(page.locator('#diagnostic-storage-protection')).toHaveText(state);
     await expect(page.locator('#protect-storage-btn')).toBeHidden();
-    const [protection, backup] = await Promise.all(
-      ['#diagnostic-storage-protection', '#diagnostic-last-backup'].map((id) =>
-        page.locator(id).evaluate((el) => el.closest('.data-status-row')?.getBoundingClientRect().height),
-      ),
-    );
-    expect(Math.abs(Number(protection) - Number(backup))).toBeLessThanOrEqual(1);
+    // The row is as tall as its one line of text: the empty actions line adds nothing.
+    const extra = await page.locator('#diagnostic-storage-protection').evaluate((value) => {
+      const row = /** @type {HTMLElement} */ (value.closest('.data-status-row'));
+      const style = getComputedStyle(row);
+      const inner = row.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const lines = Array.from(row.children).filter(
+        (child) => child.getClientRects().length && !child.matches('.data-status-actions'),
+      );
+      return inner - Math.max(...lines.map((child) => child.getBoundingClientRect().height));
+    });
+    expect(extra).toBeLessThanOrEqual(1);
   });
 }
