@@ -2141,7 +2141,7 @@
     }
     lastRenderedNoteId = note.id;
     const preserveDraftInputs = state.editing && state.dirty && !trashed;
-    if (!preserveDraftInputs && document.activeElement !== els.titleInput) {
+    if (!preserveDraftInputs && els.titleInput.value !== (note.title || '')) {
       els.titleInput.value = note.title || '';
     }
     els.titleInput.placeholder = deriveTitle({ ...note, title: '' }) || 'Untitled note';
@@ -2185,8 +2185,11 @@
     if (state.editing && !trashed) {
       els.editor.hidden = false;
       els.rendered.hidden = true;
-      if (!preserveDraftInputs && document.activeElement !== els.editor) {
+      // A clean editor follows the stored note even while focused: another tab or the linked folder may have rewritten it.
+      if (!preserveDraftInputs && els.editor.value !== (note.body || '')) {
+        const caret = els.editor.selectionStart;
         els.editor.value = note.body || '';
+        if (document.activeElement === els.editor) els.editor.setSelectionRange(caret, caret);
       }
       window.ScratchpadEditorFit.fit();
       els.editBtn.hidden = true;
