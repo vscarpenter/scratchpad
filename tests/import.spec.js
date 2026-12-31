@@ -339,20 +339,49 @@ const putBehindThisTab = (page, note) =>
     await window.ScratchpadDB.put({ tags: [], pinned: false, createdAt: t, updatedAt: t, deletedAt: null, ...record });
   }, note);
 
+async function writeBeforeImport(page, write) {
+  await page.exposeFunction('writeBeforeImport', write);
+  await page.evaluate(() => {
+    const db = window.ScratchpadDB;
+    const importRecords = db.importRecords;
+    db.importRecords = async (...args) => {
+      await window.writeBeforeImport();
+      return importRecords(...args);
+    };
+  });
+}
+
 const REPLACEMENT = { id: 'same-id', title: 'Imported replacement', body: 'New body', tags: [] };
 
 test.describe('import — History keeps the text an import replaces', () => {
   test.beforeEach(({ page }) => seedRawNotes(page, [{ id: 'same-id', title: 'Existing note', body: 'Old body' }]));
 
-  test('a replaced note keeps its old text in History', async ({ page }) => {
-    await importOver(page, REPLACEMENT, 'replace');
-    expect(await revisionBodies(page, 'same-id')).toEqual(['Old body']);
-  });
-
   test('History gets the stored text, not the copy in this tab', async ({ page }) => {
     await putBehindThisTab(page, { id: 'same-id', title: 'Existing note', body: 'Saved in another tab' });
     await importOver(page, REPLACEMENT, 'replace');
     expect(await revisionBodies(page, 'same-id')).toEqual(['Saved in another tab']);
+  });
+
+  test('History keeps a save that lands just before the restore transaction', async ({ page, context }) => {
+    const otherTab = await context.newPage();
+    await otherTab.goto('/');
+    const savedDuringRestore = 'Saved from the other tab while the import waits.';
+    await writeBeforeImport(page, async () => {
+      await otherTab.locator('.note-row[data-id="same-id"] .note-row-open').click();
+      await otherTab.locator('#edit-btn').click();
+      await otherTab.locator('#note-editor').fill(savedDuringRestore);
+      await otherTab.locator('#save-btn').click();
+      await expect(otherTab.locator('#note-rendered')).toHaveText(savedDuringRestore);
+    });
+
+    await importOver(page, REPLACEMENT, 'replace');
+    expect(await revisionBodies(page, 'same-id')).toContain(savedDuringRestore);
+    await page.locator('.note-row[data-id="same-id"] .note-row-open').click();
+    await expect(page.locator('#note-rendered')).toHaveText(REPLACEMENT.body);
+    await page.locator('#overflow-btn').click();
+    await page.locator('#history-btn').click();
+    await page.locator('#history-list').getByRole('button', { name: 'Restore', exact: true }).first().click();
+    await expect(page.locator('#note-rendered')).toHaveText(savedDuringRestore);
   });
 
   test('an identical replacement adds no History entry', async ({ page }) => {
@@ -361,7 +390,9 @@ test.describe('import — History keeps the text an import replaces', () => {
   });
 
   test('a note this tab never saw keeps its text in History', async ({ page }) => {
-    await putBehindThisTab(page, { id: 'unseen-id', title: 'Unseen', body: 'Made in another tab' });
+    await writeBeforeImport(page, () =>
+      putBehindThisTab(page, { id: 'unseen-id', title: 'Unseen', body: 'Made in another tab' }),
+    );
     await importOver(page, { ...REPLACEMENT, id: 'unseen-id' });
     expect(await revisionBodies(page, 'unseen-id')).toEqual(['Made in another tab']);
   });

@@ -3,8 +3,8 @@
 (function () {
   'use strict';
 
-  window.SCRATCHPAD_VERSION = '5.0.0';
-  window.SCRATCHPAD_BUILD_DATE = '2026-11-11';
+  window.SCRATCHPAD_VERSION = '5.1.0';
+  window.SCRATCHPAD_BUILD_DATE = '2026-12-02';
 
   function apply() {
     const slots = [

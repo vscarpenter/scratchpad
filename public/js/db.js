@@ -231,59 +231,49 @@
 
   const bulkPutRevisions = (revisions) => putAll(STORES.revisions, revisions);
 
-  async function importRecords(notes, revisions, revisionLimit, folders, attachments) {
-    folders = Array.isArray(folders) ? folders : [];
+  async function importRecords({ notes, revisions, folders, attachments, revisionLimit, snapshotReplacedNote }) {
     const db = await open();
-    return new Promise((resolve, reject) => {
-      let failure = null;
-      let t;
-      try {
-        t = db.transaction([STORES.notes, STORES.revisions, STORES.folders, STORES.attachments], 'readwrite');
-      } catch (error) {
-        reject(error);
-        return;
+    const transaction = db.transaction(
+      [STORES.notes, STORES.revisions, STORES.folders, STORES.attachments],
+      'readwrite',
+    );
+    const committed = transactionDone(transaction);
+    const noteStore = transaction.objectStore(STORES.notes);
+    const revisionStore = transaction.objectStore(STORES.revisions);
+    const revisionIndex = revisionStore.index('noteId');
+    const apply = async () => {
+      // Read the notes only after the write transaction owns both stores.
+      // A save from another tab must land before this snapshot or after this import.
+      const previousNotes = await Promise.all(notes.map((note) => reqToPromise(noteStore.get(note.id))));
+      const history = [...revisions];
+      for (const [index, note] of notes.entries()) {
+        const previous = previousNotes[index];
+        const snapshot = previous && snapshotReplacedNote(previous, note);
+        if (snapshot) history.push(snapshot);
+        noteStore.put(note);
       }
-      const abortWith = (error) => {
-        if (!failure) failure = error;
-        try {
-          t.abort();
-        } catch (abortError) {
-          reject(failure || abortError);
-        }
-      };
-      t.oncomplete = () => resolve();
-      t.onerror = () => {
-        if (!failure && t.error) failure = t.error;
-      };
-      t.onabort = () => reject(failure || t.error || new Error('IndexedDB import aborted'));
+      for (const revision of history) revisionStore.put(revision);
+      for (const folder of folders) transaction.objectStore(STORES.folders).put(folder);
+      for (const attachment of attachments) transaction.objectStore(STORES.attachments).put(attachment);
 
-      try {
-        const noteStore = t.objectStore(STORES.notes);
-        const revisionStore = t.objectStore(STORES.revisions);
-        for (const note of notes) noteStore.put(note);
-        for (const revision of revisions) revisionStore.put(revision);
-        const folderStore = t.objectStore(STORES.folders);
-        for (const folder of folders) folderStore.put(folder);
-        const attachmentStore = t.objectStore(STORES.attachments);
-        for (const attachment of attachments || []) attachmentStore.put(attachment);
-
-        const keep = Math.max(0, Number.isFinite(revisionLimit) ? revisionLimit : 0);
-        const noteIds = new Set(revisions.map((revision) => revision.noteId));
-        for (const noteId of noteIds) {
-          const request = revisionStore.index('noteId').getAll(noteId);
-          request.onsuccess = () => {
-            try {
-              const rows = (request.result || []).sort((a, b) => b.savedAt - a.savedAt);
-              for (const revision of rows.slice(keep)) revisionStore.delete(revision.id);
-            } catch (error) {
-              abortWith(error);
-            }
-          };
-        }
-      } catch (error) {
-        abortWith(error);
+      const noteIds = new Set(history.map((revision) => revision.noteId));
+      const storedHistory = await Promise.all([...noteIds].map((id) => reqToPromise(revisionIndex.getAll(id))));
+      for (const rows of storedHistory) {
+        rows.sort((a, b) => b.savedAt - a.savedAt);
+        for (const revision of rows.slice(revisionLimit)) revisionStore.delete(revision.id);
       }
-    });
+    };
+    try {
+      await Promise.all([committed, apply()]);
+    } catch (error) {
+      try {
+        transaction.abort();
+      } catch {
+        // A failed request can have already aborted the transaction.
+      }
+      await committed.catch(() => {});
+      throw error;
+    }
   }
 
   function deleteByNoteId(t, storeName, noteId) {
