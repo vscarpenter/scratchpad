@@ -290,24 +290,19 @@ test.describe('import — validation and conflicts', () => {
     await page.evaluate(() => {
       const db = /** @type {any} */ (window.ScratchpadDB);
       const originalImportRecords = db.importRecords.bind(db);
-      db.importRecords = (notes, _revisions, revisionLimit) =>
-        originalImportRecords(
-          notes,
-          [
-            {
-              id: 'uncloneable-revision',
-              noteId: notes[0].id,
-              title: 'Cannot clone',
-              body: () => 'functions cannot be stored in IndexedDB',
-              savedAt: Date.now(),
-            },
-          ],
-          revisionLimit,
-        );
+      db.importRecords = (records) => {
+        const uncloneable = { id: 'bad', noteId: records.notes[0].id, title: '', body: () => 'a function', savedAt: 1 };
+        return originalImportRecords({ ...records, revisions: [uncloneable] }).catch((error) => {
+          /** @type {any} */ (window).__importFailure = error.name;
+          throw error;
+        });
+      };
     });
 
     await page.locator('#confirm-import').click();
     await expect(page.locator('.toast.is-error')).toContainText('No notes were changed');
+    // Only IndexedDB raises this, so a stub that breaks early can't pass for a rollback.
+    expect(await page.evaluate(() => /** @type {any} */ (window).__importFailure)).toBe('DataCloneError');
     await expect(page.locator('#import-preview-dialog')).toBeVisible();
     await expect(page.locator('#confirm-import')).toBeEnabled();
     const stored = await page.evaluate(async () => ({
