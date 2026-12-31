@@ -96,3 +96,4 @@ security-review-evidence.md
 .saggar/**/*.local.*
 .saggar/scratchpad.md
 .saggar/jobs/
+preflight.yml

@@ -211,28 +211,22 @@ typography, deliberate restraint, craft in the details rather than the surface.
 
 ## Evidence on Hand
 
-Real and citable:
-
-- **The privacy claim is executable, not prose.**
+- **Privacy tests.**
   `tests/network-isolation.spec.js` asserts zero network requests in normal
   use, exactly one POST when a share link is created, and that no request
-  carries note plaintext. It fails the build if the guarantee is broken. The
-  suite around it is 60 Playwright spec files.
+  carries note plaintext.
 - **The source is public and auditable.** Anyone can read the code behind every
   claim, including the vendored dependencies and the share Lambda.
 - **Shipped legal and help copy.** `privacy.html`, `terms.html`, and
   `guide.html` are real, and they are revised when behavior changes. The
   privacy page was rewritten the day sharing shipped rather than after.
-- **A written decision record.** 24 approved specs in
-  `docs/superpowers/specs/`, their implementation plans in
-  `docs/superpowers/plans/`, and two ADRs in `docs/adr/` covering note
-  lifecycle and the ratcheted vanilla-JavaScript quality profile.
+- **Decision records.** See `docs/superpowers/specs/` for approved designs
+  and `docs/adr/` for architecture decisions.
 - **Server-side least privilege.** `share-infra/` carries the actual Lambda, an
   IAM policy scoped to `shares/*` on a single bucket, and tag-routed lifecycle
   rules that expire shares at their chosen duration, capped at 30 days.
-- **Release state.** Version 4.1.1, built 2026-09-05. Encrypted note sharing
-  shipped 2026-08-13, image attachments in v4.0.0, and the linked folder in
-  v4.1.0.
+- **Release metadata.** `public/js/version.js` supplies the release label and
+  build date. Check the served copy for the live label.
 
 Absences future work must not fabricate:
 
@@ -242,7 +236,8 @@ Absences future work must not fabricate:
 - **No third-party security audit or certification.** The evidence is readable
   source and a test suite. Never upgrade that into "audited", "certified", or
   "verified by" language.
-- **No uptime, availability, or performance benchmark data.**
+- **No uptime or availability figures.** `npm run bench:scale` measures load,
+  open, and search on a synthetic local notebook.
 
 ## Product Principles
 

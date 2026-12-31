@@ -286,7 +286,6 @@
 
   // Narrow-screen pane switching lives in public/js/mobile-view.js.
   const MobileView = window.ScratchpadMobileView;
-  const isNarrow = () => MobileView.isNarrow();
   const syncMobileView = () => MobileView.sync(els.shell, state);
   const focusMobilePane = () => MobileView.focusPane(els, state);
 
@@ -1775,7 +1774,7 @@
 
   function openFolderSwitcher(options) {
     if (!els.folderSwitcher.hidden) return;
-    closeListMenu();
+    listMenuController.close();
     closeFolderMenu();
     state.folderSwitcherQuery = '';
     els.folderSwitcherSearch.value = '';
@@ -2135,7 +2134,7 @@
     if (noteChanged) {
       els.tagInput.value = '';
       els.tagInput.hidden = true;
-      closeOverflowMenu();
+      overflowMenuController.close();
     }
     lastRenderedNoteId = note.id;
     const preserveDraftInputs = state.editing && state.dirty && !trashed;
@@ -2448,35 +2447,11 @@
     trigger: els.overflowBtn,
   });
 
-  function openOverflowMenu() {
-    overflowMenuController.open();
-  }
-
-  function closeOverflowMenu(opts) {
-    overflowMenuController.close(opts);
-  }
-
-  function toggleOverflowMenu() {
-    overflowMenuController.toggle();
-  }
-
   // -------- List overflow menu --------
   // Same APG pattern as the editor overflow menu, for the sidebar's
   // Manage tags / New folder / Select notes actions.
   const listMenuController = createMenuController({ menu: els.listMenu, trigger: els.listMenuBtn });
   const viewMenuController = createMenuController({ menu: els.viewMenu, trigger: els.viewMenuBtn });
-
-  function openListMenu() {
-    listMenuController.open();
-  }
-
-  function closeListMenu(opts) {
-    listMenuController.close(opts);
-  }
-
-  function toggleListMenu() {
-    listMenuController.toggle();
-  }
 
   // -------- Backup menu (sidebar foot) --------
   // Same APG pattern again; opens upward from the backup status chip.
@@ -2485,18 +2460,6 @@
     trigger: els.backupChip,
     onOpen: renderBackupMenuMeta,
   });
-
-  function openBackupMenu() {
-    backupMenuController.open();
-  }
-
-  function closeBackupMenu(opts) {
-    backupMenuController.close(opts);
-  }
-
-  function toggleBackupMenu() {
-    backupMenuController.toggle();
-  }
 
   function renderAll() {
     searchMemo = null;
@@ -2807,14 +2770,9 @@
     }, note.id);
   }
 
-  // An import overwrites a note whose id it shares, whatever this tab knew of
-  // it, so History keeps the stored text of each one it would change.
-  async function replacedSnapshots(notes) {
-    const stored = new Map((await DB.getAll()).map((raw) => [raw.id, normalizeNote(raw)]));
-    return notes
-      .map((note) => ({ next: note, current: stored.get(note.id) }))
-      .filter(({ next, current }) => current && (current.title !== (next.title || '') || current.body !== (next.body || '')))
-      .map(({ current }) => revisionOf(current));
+  function snapshotReplacedNote(current, replacement) {
+    const note = normalizeNote(current);
+    return note.title === replacement.title && note.body === replacement.body ? null : revisionOf(note);
   }
 
   async function applyArchiveState(note, archivedAt) {
@@ -5226,8 +5184,14 @@
         foldersToImport.push({ ...folder, name });
         if (!isDailyNotesFolder(folder)) importedUserFolderCount += 1;
       }
-      revisionsToImport.push(...(await replacedSnapshots(notesToImport)));
-      await DB.importRecords(notesToImport, revisionsToImport, REVISION_LIMIT, foldersToImport, attachments.records);
+      await DB.importRecords({
+        notes: notesToImport,
+        revisions: revisionsToImport,
+        folders: foldersToImport,
+        attachments: attachments.records,
+        revisionLimit: REVISION_LIMIT,
+        snapshotReplacedNote,
+      });
       for (const note of notesToImport) broadcastChange({ type: 'note-changed', noteId: note.id, updatedAt: note.updatedAt });
       if (foldersToImport.length) broadcastChange({ type: 'folders-changed' });
       state.importPreview = null;
@@ -5434,7 +5398,7 @@
     els.search.addEventListener('input', onSearch);
     window.ScratchpadSwipeRow.attach(els.noteList, { describe: swipeSidesFor, onAction: runSwipeAction });
     window.ScratchpadListKeys.init(els.noteList, els.search);
-    window.ScratchpadListHead.init(() => { closeListMenu(); viewMenuController.close(); closeFolderSwitcher(); renderAll(); });
+    window.ScratchpadListHead.init(() => { listMenuController.close(); viewMenuController.close(); closeFolderSwitcher(); renderAll(); });
     SearchView.bindKeyboard({
       input: els.search,
       list: els.noteList,
@@ -5479,9 +5443,9 @@
     els.folderDeleteKeep.addEventListener('click', () => { applyFolderDelete('keep'); });
     els.folderDeleteTrash.addEventListener('click', () => { applyFolderDelete('trash'); });
     els.manageTags.addEventListener('click', openTagManager);
-    els.listMenuBtn.addEventListener('click', toggleListMenu);
+    els.listMenuBtn.addEventListener('click', listMenuController.toggle);
     els.listMenu.addEventListener('click', (e) => {
-      if (e.target.closest('[role="menuitem"], [role="menuitemcheckbox"]')) closeListMenu({ returnFocus: true });
+      if (e.target.closest('[role="menuitem"], [role="menuitemcheckbox"]')) listMenuController.close({ returnFocus: true });
     }, true);
     els.newFolderMenuBtn.addEventListener('click', () => openFolderDialog(null));
 
@@ -5606,29 +5570,29 @@
 
     els.overflowBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      toggleOverflowMenu();
+      overflowMenuController.toggle();
     });
     els.overflowMenu.addEventListener('click', (e) => {
-      if (e.target.closest('[role="menuitem"], [role="menuitemcheckbox"]')) closeOverflowMenu({ returnFocus: true });
+      if (e.target.closest('[role="menuitem"], [role="menuitemcheckbox"]')) overflowMenuController.close({ returnFocus: true });
     }, true);
     els.exportOverflowBtn.addEventListener('click', () => {
-      closeOverflowMenu();
+      overflowMenuController.close();
       exportMarkdownZip(getNote(state.selectedId));
     });
     els.printOverflowBtn.addEventListener('click', () => {
-      closeOverflowMenu();
+      overflowMenuController.close();
       window.print();
     });
     els.moveNoteOverflow.addEventListener('click', () => {
-      closeOverflowMenu();
+      overflowMenuController.close();
       if (state.selectedId) openMoveDialog([state.selectedId]);
     });
     els.duplicateOverflowBtn.addEventListener('click', () => {
-      closeOverflowMenu();
+      overflowMenuController.close();
       duplicateCurrentNote();
     });
     els.discardOverflowBtn.addEventListener('click', async () => {
-      closeOverflowMenu();
+      overflowMenuController.close();
       if (!state.editing) return;
       if (state.dirty) {
         const ok = await confirmDiscard();
@@ -5649,9 +5613,9 @@
     els.exportEncryptedBtn.addEventListener('click', openEncryptedExportDialog);
     els.exportMarkdownBtn.addEventListener('click', () => { exportMarkdownZip(); });
     els.importBtn.addEventListener('click', () => els.importFile.click());
-    els.backupChip.addEventListener('click', toggleBackupMenu);
+    els.backupChip.addEventListener('click', backupMenuController.toggle);
     els.backupMenu.addEventListener('click', (e) => {
-      if (e.target.closest('[role="menuitem"]')) closeBackupMenu({ returnFocus: true });
+      if (e.target.closest('[role="menuitem"]')) backupMenuController.close({ returnFocus: true });
     }, true);
     els.protectStorageBtn.addEventListener('click', requestStorageProtection);
     els.checkUpdatesBtn.addEventListener('click', () => withBusy(

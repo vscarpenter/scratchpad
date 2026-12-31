@@ -260,7 +260,7 @@ note content outside IndexedDB, or external resources.
 
 The service-worker cache name is tied to `SCRATCHPAD_VERSION`. A newly installed
 worker waits until Scratchpad shows an update notice; the user chooses when to
-reload and activate it. **About → Check for updates** performs an explicit
+reload and activate it. **Settings → Check for updates** performs an explicit
 check, while **Refresh offline copy** re-fetches the same-origin app shell and
 reports whether it succeeded.
 

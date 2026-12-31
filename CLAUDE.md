@@ -7,9 +7,9 @@ before making changes.
 
 Scratchpad is a privacy-first, local-only notes app. Pure static HTML/CSS/vanilla
 JavaScript, no build step, deployed at https://notes.vinny.dev via AWS S3 +
-CloudFront. Notes live in IndexedDB; theme preference in localStorage. The
-entire app makes zero network calls after initial page load. That's a product
-guarantee, not an implementation detail.
+CloudFront. Notes live in IndexedDB and the theme preference lives in
+localStorage. Ordinary note use makes zero network requests once the app shell
+is ready. The privacy section defines the explicit network actions.
 
 ## Hard rules — do not violate
 
